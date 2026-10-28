@@ -3879,6 +3879,110 @@ void test_vReturnEthernetFrame_IPv6NoEndpoint( void )
 }
 
 /**
+ * @brief test_vReturnEthernetFrame_IPv4LookupFailedKeepsEndPoint
+ * To validate if vReturnEthernetFrame keeps the buffer's end-point when the ARP lookup
+ * fails and clears its end-point output, e.g. an off-subnet destination when no gateway
+ * is configured. The MAC addresses must be swapped and the frame transmitted.
+ */
+void test_vReturnEthernetFrame_IPv4LookupFailedKeepsEndPoint( void )
+{
+    NetworkBufferDescriptor_t * pxNetworkBuffer, xNetworkBuffer;
+    BaseType_t xReleaseAfterSend = pdFALSE;
+    uint8_t ucEthBuffer[ ipconfigTCP_MSS ];
+    EthernetHeader_t * pxEthernetHeader;
+    NetworkEndPoint_t xEndPoint, * pxEndPoint = &xEndPoint;
+    NetworkEndPoint_t * pxLookupEndPoint = NULL;
+    struct xNetworkInterface xInterface;
+
+    pxNetworkBuffer = &xNetworkBuffer;
+    memset( pxNetworkBuffer, 0, sizeof( NetworkBufferDescriptor_t ) );
+    memset( &xEndPoint, 0, sizeof( xEndPoint ) );
+
+    pxNetworkBuffer->pucEthernetBuffer = ucEthBuffer;
+    pxNetworkBuffer->pxEndPoint = pxEndPoint;
+    pxNetworkBuffer->pxInterface = &xInterface;
+    xEndPoint.pxNetworkInterface = xInterfaces;
+    xEndPoint.pxNetworkInterface->pfOutput = &NetworkInterfaceOutputFunction_Stub;
+    memset( pxEndPoint->xMACAddress.ucBytes, 0x11, sizeof( pxEndPoint->xMACAddress ) );
+    NetworkInterfaceOutputFunction_Stub_Called = 0;
+
+    memset( ucEthBuffer, 0xAA, ipconfigTCP_MSS );
+
+    pxEthernetHeader = ( EthernetHeader_t * ) pxNetworkBuffer->pucEthernetBuffer;
+    memset( &pxEthernetHeader->xDestinationAddress, 0x11, sizeof( pxEthernetHeader->xDestinationAddress ) );
+    memset( &pxEthernetHeader->xSourceAddress, 0x22, sizeof( pxEthernetHeader->xSourceAddress ) );
+    pxEthernetHeader->usFrameType = ipIPv4_FRAME_TYPE;
+
+    pxNetworkBuffer->xDataLength = ipconfigETHERNET_MINIMUM_PACKET_BYTES;
+
+    eARPGetCacheEntry_ExpectAnyArgsAndReturn( eResolutionFailed );
+    eARPGetCacheEntry_ReturnThruPtr_ppxEndPoint( &pxLookupEndPoint );
+
+    xIsCallingFromIPTask_ExpectAndReturn( pdTRUE );
+
+    vReturnEthernetFrame( pxNetworkBuffer, xReleaseAfterSend );
+
+    TEST_ASSERT_EQUAL_PTR( pxEndPoint, pxNetworkBuffer->pxEndPoint );
+    TEST_ASSERT_EACH_EQUAL_UINT8( 0x22, &pxEthernetHeader->xDestinationAddress, sizeof( pxEthernetHeader->xDestinationAddress ) );
+    TEST_ASSERT_EACH_EQUAL_UINT8( 0x11, &pxEthernetHeader->xSourceAddress, sizeof( pxEthernetHeader->xSourceAddress ) );
+    TEST_ASSERT_EQUAL( 1, NetworkInterfaceOutputFunction_Stub_Called );
+}
+
+/**
+ * @brief test_vReturnEthernetFrame_IPv4CacheHitUsesLookupEndPoint
+ * To validate if vReturnEthernetFrame uses the MAC address and end-point returned by
+ * a successful ARP lookup.
+ */
+void test_vReturnEthernetFrame_IPv4CacheHitUsesLookupEndPoint( void )
+{
+    NetworkBufferDescriptor_t * pxNetworkBuffer, xNetworkBuffer;
+    BaseType_t xReleaseAfterSend = pdFALSE;
+    uint8_t ucEthBuffer[ ipconfigTCP_MSS ];
+    EthernetHeader_t * pxEthernetHeader;
+    NetworkEndPoint_t xEndPoint, * pxEndPoint = &xEndPoint;
+    NetworkEndPoint_t xLookupEndPoint, * pxLookupEndPoint = &xLookupEndPoint;
+    MACAddress_t xLookupMAC;
+    struct xNetworkInterface xInterface;
+
+    pxNetworkBuffer = &xNetworkBuffer;
+    memset( pxNetworkBuffer, 0, sizeof( NetworkBufferDescriptor_t ) );
+    memset( &xEndPoint, 0, sizeof( xEndPoint ) );
+    memset( &xLookupEndPoint, 0, sizeof( xLookupEndPoint ) );
+
+    pxNetworkBuffer->pucEthernetBuffer = ucEthBuffer;
+    pxNetworkBuffer->pxEndPoint = pxEndPoint;
+    pxNetworkBuffer->pxInterface = &xInterface;
+    xEndPoint.pxNetworkInterface = xInterfaces;
+    xEndPoint.pxNetworkInterface->pfOutput = &NetworkInterfaceOutputFunction_Stub;
+    memset( pxEndPoint->xMACAddress.ucBytes, 0x11, sizeof( pxEndPoint->xMACAddress ) );
+    memset( xLookupEndPoint.xMACAddress.ucBytes, 0x44, sizeof( xLookupEndPoint.xMACAddress ) );
+    memset( xLookupMAC.ucBytes, 0x33, sizeof( xLookupMAC.ucBytes ) );
+    NetworkInterfaceOutputFunction_Stub_Called = 0;
+
+    memset( ucEthBuffer, 0xAA, ipconfigTCP_MSS );
+
+    pxEthernetHeader = ( EthernetHeader_t * ) pxNetworkBuffer->pucEthernetBuffer;
+    memset( &pxEthernetHeader->xDestinationAddress, 0x11, sizeof( pxEthernetHeader->xDestinationAddress ) );
+    memset( &pxEthernetHeader->xSourceAddress, 0x22, sizeof( pxEthernetHeader->xSourceAddress ) );
+    pxEthernetHeader->usFrameType = ipIPv4_FRAME_TYPE;
+
+    pxNetworkBuffer->xDataLength = ipconfigETHERNET_MINIMUM_PACKET_BYTES;
+
+    eARPGetCacheEntry_ExpectAnyArgsAndReturn( eResolutionCacheHit );
+    eARPGetCacheEntry_ReturnThruPtr_pxMACAddress( &xLookupMAC );
+    eARPGetCacheEntry_ReturnThruPtr_ppxEndPoint( &pxLookupEndPoint );
+
+    xIsCallingFromIPTask_ExpectAndReturn( pdTRUE );
+
+    vReturnEthernetFrame( pxNetworkBuffer, xReleaseAfterSend );
+
+    TEST_ASSERT_EQUAL_PTR( pxLookupEndPoint, pxNetworkBuffer->pxEndPoint );
+    TEST_ASSERT_EACH_EQUAL_UINT8( 0x33, &pxEthernetHeader->xDestinationAddress, sizeof( pxEthernetHeader->xDestinationAddress ) );
+    TEST_ASSERT_EACH_EQUAL_UINT8( 0x44, &pxEthernetHeader->xSourceAddress, sizeof( pxEthernetHeader->xSourceAddress ) );
+    TEST_ASSERT_EQUAL( 1, NetworkInterfaceOutputFunction_Stub_Called );
+}
+
+/**
  * @brief test_FreeRTOS_GetIPAddress
  * To validate if FreeRTOS_GetIPAddress returns correct IP address stored in first endpoint.
  */
