@@ -2381,6 +2381,20 @@ void vReturnEthernetFrame( NetworkBufferDescriptor_t * pxNetworkBuffer,
                 configASSERT( pdFALSE );
             }
         }
+        else
+        {
+            /* No end-point could be found for the destination address, so the frame
+             * can not be sent. */
+            FreeRTOS_printf( ( "vReturnEthernetFrame: IP-address %xip not resolved. Owning %d\n",
+                               ( unsigned ) pxIPPacket->xIPHeader.ulDestinationIPAddress,
+                               ( xReleaseAfterSend != pdFALSE ) ? 1 : 0 ) );
+
+            if( xReleaseAfterSend != pdFALSE )
+            {
+                /* Failed to send the message, so release the network buffer. */
+                vReleaseNetworkBufferAndDescriptor( pxNetworkBuffer );
+            }
+        }
     }
 }
 /*-----------------------------------------------------------*/

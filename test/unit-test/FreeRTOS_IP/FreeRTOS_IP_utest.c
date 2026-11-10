@@ -3983,6 +3983,47 @@ void test_vReturnEthernetFrame_IPv4CacheHitUsesLookupEndPoint( void )
 }
 
 /**
+ * @brief test_vReturnEthernetFrame_NoEndPointReleasesBuffer
+ * To validate if vReturnEthernetFrame releases the network buffer when no end-point
+ * could be found for the destination address and the caller handed over ownership of
+ * the buffer. Nothing must be transmitted.
+ */
+void test_vReturnEthernetFrame_NoEndPointReleasesBuffer( void )
+{
+    NetworkBufferDescriptor_t * pxNetworkBuffer, xNetworkBuffer;
+    BaseType_t xReleaseAfterSend = pdTRUE;
+    uint8_t ucEthBuffer[ ipconfigTCP_MSS ];
+    EthernetHeader_t * pxEthernetHeader;
+    struct xNetworkInterface xInterface;
+
+    pxNetworkBuffer = &xNetworkBuffer;
+    memset( pxNetworkBuffer, 0, sizeof( NetworkBufferDescriptor_t ) );
+
+    pxNetworkBuffer->pucEthernetBuffer = ucEthBuffer;
+    pxNetworkBuffer->pxEndPoint = NULL;
+    pxNetworkBuffer->pxInterface = &xInterface;
+    NetworkInterfaceOutputFunction_Stub_Called = 0;
+
+    memset( ucEthBuffer, 0xAA, ipconfigTCP_MSS );
+
+    pxEthernetHeader = ( EthernetHeader_t * ) pxNetworkBuffer->pucEthernetBuffer;
+    memset( &pxEthernetHeader->xDestinationAddress, 0x11, sizeof( pxEthernetHeader->xDestinationAddress ) );
+    memset( &pxEthernetHeader->xSourceAddress, 0x22, sizeof( pxEthernetHeader->xSourceAddress ) );
+    pxEthernetHeader->usFrameType = ipIPv4_FRAME_TYPE;
+
+    pxNetworkBuffer->xDataLength = ipconfigETHERNET_MINIMUM_PACKET_BYTES;
+
+    /* No end-point owns the destination address. */
+    FreeRTOS_FindEndPointOnNetMask_IgnoreAndReturn( NULL );
+
+    vReleaseNetworkBufferAndDescriptor_Expect( pxNetworkBuffer );
+
+    vReturnEthernetFrame( pxNetworkBuffer, xReleaseAfterSend );
+
+    TEST_ASSERT_EQUAL( 0, NetworkInterfaceOutputFunction_Stub_Called );
+}
+
+/**
  * @brief test_FreeRTOS_GetIPAddress
  * To validate if FreeRTOS_GetIPAddress returns correct IP address stored in first endpoint.
  */
