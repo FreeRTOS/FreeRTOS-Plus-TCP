@@ -40,6 +40,7 @@
 #include "FreeRTOS_DNS_Parser.h"
 #include "FreeRTOS_DNS_Cache.h"
 #include "FreeRTOS_DNS_Callback.h"
+#include "FreeRTOS_DNS_Records.h"
 
 #include "NetworkBufferManagement.h"
 
@@ -475,226 +476,234 @@
                 }
 
                 #if ( ( ipconfigUSE_LLMNR == 1 ) || ( ipconfigUSE_MDNS == 1 ) )
-                    /* No need to check that pcRequestedName != NULL since sQuestions != 0, then
-                     * pcRequestedName is assigned with this statement
-                     * "pcRequestedName = ( char * ) pucByte;" */
-                    /* No need to check that usQuestions != 0, since the check is done before */
-                    else if( ( ( xSet.usType == dnsTYPE_A_HOST ) || ( xSet.usType == dnsTYPE_AAAA_HOST ) ) &&
-                             ( xSet.usClass == dnsCLASS_IN ) )
-                    {
-                        NetworkBufferDescriptor_t * pxNetworkBuffer;
-                        NetworkEndPoint_t * pxEndPoint, xEndPoint;
-                        size_t uxUDPOffset;
-
-                        #if ( ipconfigUSE_IPv6 == 0 )
-                            /* Don't treat AAAA request when IPv6 is not enabled. */
-                            if( xSet.usType == dnsTYPE_AAAA_HOST )
-                            {
-                                break;
-                            }
-                        #endif
-                        #if ( ipconfigUSE_IPv4 == 0 )
-                            /* Don't treat A request when IPv4 is not enabled. */
-                            if( xSet.usType == dnsTYPE_A_HOST )
-                            {
-                                break;
-                            }
-                        #endif
-
-                        pxNetworkBuffer = pxUDPPayloadBuffer_to_NetworkBuffer( pucUDPPayloadBuffer );
-
-                        /* This test could be replaced with a assert(). */
-                        if( pxNetworkBuffer == NULL )
+                    #if ( ipconfigUSE_DNS_RECORDS == 1 )
+                        else
                         {
-                            /* _HT_ just while testing. When the program gets here,
-                             * pucUDPPayloadBuffer was invalid. */
-                            FreeRTOS_printf( ( "DNS_ParseDNSReply: pucUDPPayloadBuffer was invalid\n" ) );
-                            break;
+                            /* Answer from the DNS records of the application, see FreeRTOS_DNS_Records.c */
+                            vDNSRecords_HandleQuery( pucUDPPayloadBuffer, uxBufferLength, xSet.usPortNumber );
                         }
-
-                        uxUDPOffset = ( size_t ) ( pucUDPPayloadBuffer - pxNetworkBuffer->pucEthernetBuffer );
-                        configASSERT( ( uxUDPOffset == ipUDP_PAYLOAD_OFFSET_IPv4 ) || ( uxUDPOffset == ipUDP_PAYLOAD_OFFSET_IPv6 ) );
-
-                        if( pxNetworkBuffer->pxEndPoint == NULL )
+                    #else /* if ( ipconfigUSE_DNS_RECORDS == 1 ) */
+                        /* No need to check that pcRequestedName != NULL since sQuestions != 0, then
+                         * pcRequestedName is assigned with this statement
+                         * "pcRequestedName = ( char * ) pucByte;" */
+                        /* No need to check that usQuestions != 0, since the check is done before */
+                        else if( ( ( xSet.usType == dnsTYPE_A_HOST ) || ( xSet.usType == dnsTYPE_AAAA_HOST ) ) &&
+                                 ( xSet.usClass == dnsCLASS_IN ) )
                         {
-                            break;
-                        }
+                            NetworkBufferDescriptor_t * pxNetworkBuffer;
+                            NetworkEndPoint_t * pxEndPoint, xEndPoint;
+                            size_t uxUDPOffset;
 
-                        pxEndPoint = pxNetworkBuffer->pxEndPoint;
-
-                        /* Make a copy of the end-point because xApplicationDNSQueryHook() is allowed
-                         * to write into it. */
-                        ( void ) memcpy( &( xEndPoint ), pxEndPoint, sizeof( xEndPoint ) );
-
-                        #if ( ipconfigUSE_IPv6 != 0 )
-                            {
-                                /*logging*/
-                                FreeRTOS_printf( ( "DNS_ParseDNSReply[%s]: type %04X\n", xSet.pcName, xSet.usType ) );
-
-                                xEndPoint.usDNSType = ( uint8_t ) xSet.usType;
-                            }
-                        #endif /* ( ipconfigUSE_IPv6 != 0 ) */
-
-                        /* If this is not a reply to our DNS request, it might be an mDNS or an LLMNR
-                         * request. Ask the application if it uses the name. */
-                        #if ( ipconfigIPv4_BACKWARD_COMPATIBLE == 1 )
-                            xDNSHookReturn = xApplicationDNSQueryHook( xSet.pcName );
-                        #else
-                            xDNSHookReturn = xApplicationDNSQueryHook_Multi( &xEndPoint, xSet.pcName );
-                        #endif
-
-                        /* During the early stages of boot or after a DHCP lease expires, our end-point
-                         * may have an IP address of 0.0.0.0. Do not respond to name queries with that address. */
-                        if( ( xDNSHookReturn != pdFALSE ) && ( xEndPoint.bits.bIPv6 == pdFALSE ) && ( xEndPoint.ipv4_settings.ulIPAddress == 0U ) )
-                        {
-                            xDNSHookReturn = pdFALSE;
-                        }
-
-                        if( xDNSHookReturn != pdFALSE )
-                        {
-                            int16_t usLength;
-                            LLMNRAnswer_t * pxAnswer;
-                            uint8_t * pucNewBuffer = NULL;
-                            /* Number of bytes to write the Answers section: 16 (A) or 28 (AAAA). */
-                            size_t uxExtraLength = 0U;
-                            size_t uxDataLength = uxBufferLength +                         /* Length of the UDP payload buffer */
-                                                  sizeof( UDPHeader_t ) +                  /* Length of the UDP header */
-                                                  sizeof( EthernetHeader_t ) +             /* Length of the Ethernet header */
-                                                  uxIPHeaderSizePacket( pxNetworkBuffer ); /* Lentgh of IP 20 or 40. */
-
-                            #if ( ipconfigUSE_IPv6 != 0 )
+                            #if ( ipconfigUSE_IPv6 == 0 )
+                                /* Don't treat AAAA request when IPv6 is not enabled. */
                                 if( xSet.usType == dnsTYPE_AAAA_HOST )
                                 {
-                                    /* The number of bytes needed by Answers section (28 bytes). */
-                                    uxExtraLength = sizeof( LLMNRAnswer_t ) + ipSIZE_OF_IPv6_ADDRESS - sizeof( pxAnswer->ulIPAddress );
+                                    break;
                                 }
-                                else
+                            #endif
+                            #if ( ipconfigUSE_IPv4 == 0 )
+                                /* Don't treat A request when IPv4 is not enabled. */
+                                if( xSet.usType == dnsTYPE_A_HOST )
+                                {
+                                    break;
+                                }
+                            #endif
+
+                            pxNetworkBuffer = pxUDPPayloadBuffer_to_NetworkBuffer( pucUDPPayloadBuffer );
+
+                            /* This test could be replaced with a assert(). */
+                            if( pxNetworkBuffer == NULL )
+                            {
+                                /* _HT_ just while testing. When the program gets here,
+                                 * pucUDPPayloadBuffer was invalid. */
+                                FreeRTOS_printf( ( "DNS_ParseDNSReply: pucUDPPayloadBuffer was invalid\n" ) );
+                                break;
+                            }
+
+                            uxUDPOffset = ( size_t ) ( pucUDPPayloadBuffer - pxNetworkBuffer->pucEthernetBuffer );
+                            configASSERT( ( uxUDPOffset == ipUDP_PAYLOAD_OFFSET_IPv4 ) || ( uxUDPOffset == ipUDP_PAYLOAD_OFFSET_IPv6 ) );
+
+                            if( pxNetworkBuffer->pxEndPoint == NULL )
+                            {
+                                break;
+                            }
+
+                            pxEndPoint = pxNetworkBuffer->pxEndPoint;
+
+                            /* Make a copy of the end-point because xApplicationDNSQueryHook() is allowed
+                             * to write into it. */
+                            ( void ) memcpy( &( xEndPoint ), pxEndPoint, sizeof( xEndPoint ) );
+
+                            #if ( ipconfigUSE_IPv6 != 0 )
+                                {
+                                    /*logging*/
+                                    FreeRTOS_printf( ( "DNS_ParseDNSReply[%s]: type %04X\n", xSet.pcName, xSet.usType ) );
+
+                                    xEndPoint.usDNSType = ( uint8_t ) xSet.usType;
+                                }
                             #endif /* ( ipconfigUSE_IPv6 != 0 ) */
-                            #if ( ipconfigUSE_IPv4 != 0 )
-                                {
-                                    /* The number of bytes needed by Answers section (16 bytes). */
-                                    uxExtraLength = sizeof( LLMNRAnswer_t );
-                                }
-                            #else /* ( ipconfigUSE_IPv4 != 0 ) */
-                                {
-                                    /* do nothing, coverity happy */
-                                }
-                            #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-                            if( xBufferAllocFixedSize == pdFALSE )
+                            /* If this is not a reply to our DNS request, it might be an mDNS or an LLMNR
+                             * request. Ask the application if it uses the name. */
+                            #if ( ipconfigIPv4_BACKWARD_COMPATIBLE == 1 )
+                                xDNSHookReturn = xApplicationDNSQueryHook( xSet.pcName );
+                            #else
+                                xDNSHookReturn = xApplicationDNSQueryHook_Multi( &xEndPoint, xSet.pcName );
+                            #endif
+
+                            /* During the early stages of boot or after a DHCP lease expires, our end-point
+                             * may have an IP address of 0.0.0.0. Do not respond to name queries with that address. */
+                            if( ( xDNSHookReturn != pdFALSE ) && ( xEndPoint.bits.bIPv6 == pdFALSE ) && ( xEndPoint.ipv4_settings.ulIPAddress == 0U ) )
                             {
-                                /* network buffers are allocated dynamically. */
-
-                                /* Set the size of the outgoing packet.
-                                 * setting 'xDataLength' determines the minimum number of bytes copied. */
-                                pxNetworkBuffer->xDataLength = uxDataLength;
-                                pxNewBuffer = pxDuplicateNetworkBufferWithDescriptor( pxNetworkBuffer,
-                                                                                      uxDataLength +
-                                                                                      uxExtraLength );
-
-                                if( pxNewBuffer != NULL )
-                                {
-                                    BaseType_t xOffset1, xOffset2;
-
-                                    xOffset1 = ( BaseType_t ) ( xSet.pucByte - pucUDPPayloadBuffer );
-                                    xOffset2 = ( BaseType_t ) ( ( ( uint8_t * ) xSet.pcRequestedName ) - pucUDPPayloadBuffer );
-
-                                    pxNetworkBuffer = pxNewBuffer;
-                                    pucNewBuffer = &( pxNetworkBuffer->pucEthernetBuffer[ uxUDPOffset ] );
-
-                                    xSet.pucByte = &( pucNewBuffer[ xOffset1 ] );
-                                    xSet.pcRequestedName = ( char * ) &( pucNewBuffer[ xOffset2 ] );
-                                    xSet.pxDNSMessageHeader = ( ( DNSMessage_t * ) pucNewBuffer );
-                                }
-                                else
-                                {
-                                    /* Just to indicate that the message may not be answered. */
-                                    pxNetworkBuffer = NULL;
-                                }
-                            }
-                            else
-                            {
-                                /* network buffers are allocated statically. */
-
-                                /* When xBufferAllocFixedSize is TRUE, check if the buffer size is big enough to
-                                 * store the answer. */
-                                if( ( uxDataLength + uxExtraLength ) <= ipconfigNETWORK_MTU + ipSIZE_OF_ETH_HEADER )
-                                {
-                                    pucNewBuffer = &( pxNetworkBuffer->pucEthernetBuffer[ uxUDPOffset ] );
-                                }
-                                else
-                                {
-                                    /* Just to indicate that the message may not be answered. */
-                                    pxNetworkBuffer = NULL;
-                                }
+                                xDNSHookReturn = pdFALSE;
                             }
 
-                            if( ( pxNetworkBuffer != NULL ) )
+                            if( xDNSHookReturn != pdFALSE )
                             {
-                                size_t uxDistance;
-
-                                /* We leave 'usIdentifier' and 'usQuestions' untouched */
-                                if( xSet.uxSkipCount >= 2 )
-                                {
-                                    /* Four bytes back to write usType/usClass. */
-                                    pxAnswer = ( LLMNRAnswer_t * ) ( &( pucNewBuffer[ xSet.uxSkipCount - 2 ] ) );
-                                    /* Follow RFC6762 to set QR bit (section 18.2) and authoritative answer (AA) bit (section 18.4). */
-                                    vSetField16( xSet.pxDNSMessageHeader, DNSMessage_t, usFlags, dnsMDNS_FLAGS_IS_RESPONSE );
-                                    /* When replying to an mDNS request, do not include the Questions section. */
-                                    xSet.usQuestions = 0;
-                                }
-                                else
-                                {
-                                    pxAnswer = ( ( LLMNRAnswer_t * ) xSet.pucByte );
-                                    /* Follow RFC4795 to set QR bit (section 2.1.1) */
-                                    vSetField16( xSet.pxDNSMessageHeader, DNSMessage_t, usFlags, dnsLLMNR_FLAGS_IS_RESPONSE );
-                                }
-
-                                vSetField16( xSet.pxDNSMessageHeader, DNSMessage_t, usQuestions, xSet.usQuestions ); /* Might be zero. */
-                                vSetField16( xSet.pxDNSMessageHeader, DNSMessage_t, usAnswers, 1 );                  /* Provide a single answer */
-                                vSetField16( xSet.pxDNSMessageHeader, DNSMessage_t, usAuthorityRRs, 0 );             /* No authority */
-                                vSetField16( xSet.pxDNSMessageHeader, DNSMessage_t, usAdditionalRRs, 0 );            /* No additional info */
-
-                                if( xSet.usQuestions > 0 )
-                                {
-                                    pxAnswer->ucNameCode = dnsNAME_IS_OFFSET;
-                                    pxAnswer->ucNameOffset = ( uint8_t ) ( xSet.pcRequestedName - ( char * ) pucNewBuffer );
-                                }
-
-                                vSetField16( pxAnswer, LLMNRAnswer_t, usType, xSet.usType );  /* Type A or AAAA: host */
-                                vSetField16( pxAnswer, LLMNRAnswer_t, usClass, dnsCLASS_IN ); /* 1: Class IN */
-                                vSetField32( pxAnswer, LLMNRAnswer_t, ulTTL, dnsLLMNR_TTL_VALUE );
-
-                                uxDistance = ( size_t ) ( ( ( const uint8_t * ) pxAnswer ) - pucNewBuffer );
+                                int16_t usLength;
+                                LLMNRAnswer_t * pxAnswer;
+                                uint8_t * pucNewBuffer = NULL;
+                                /* Number of bytes to write the Answers section: 16 (A) or 28 (AAAA). */
+                                size_t uxExtraLength = 0U;
+                                size_t uxDataLength = uxBufferLength +                         /* Length of the UDP payload buffer */
+                                                      sizeof( UDPHeader_t ) +                  /* Length of the UDP header */
+                                                      sizeof( EthernetHeader_t ) +             /* Length of the Ethernet header */
+                                                      uxIPHeaderSizePacket( pxNetworkBuffer ); /* Lentgh of IP 20 or 40. */
 
                                 #if ( ipconfigUSE_IPv6 != 0 )
                                     if( xSet.usType == dnsTYPE_AAAA_HOST )
                                     {
-                                        vSetField16( pxAnswer, LLMNRAnswer_t, usDataLength, ipSIZE_OF_IPv6_ADDRESS );
-                                        ( void ) memcpy( &( pxAnswer->ulIPAddress ), xEndPoint.ipv6_settings.xIPAddress.ucBytes, ipSIZE_OF_IPv6_ADDRESS );
-                                        /* An extra 12 bytes will be sent compared to an A-record. */
-                                        usLength = ( int16_t ) ( sizeof( *pxAnswer ) + uxDistance + ipSIZE_OF_IPv6_ADDRESS - sizeof( pxAnswer->ulIPAddress ) );
+                                        /* The number of bytes needed by Answers section (28 bytes). */
+                                        uxExtraLength = sizeof( LLMNRAnswer_t ) + ipSIZE_OF_IPv6_ADDRESS - sizeof( pxAnswer->ulIPAddress );
                                     }
                                     else
                                 #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+                                #if ( ipconfigUSE_IPv4 != 0 )
+                                    {
+                                        /* The number of bytes needed by Answers section (16 bytes). */
+                                        uxExtraLength = sizeof( LLMNRAnswer_t );
+                                    }
+                                #else /* ( ipconfigUSE_IPv4 != 0 ) */
+                                    {
+                                        /* do nothing, coverity happy */
+                                    }
+                                #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+
+                                if( xBufferAllocFixedSize == pdFALSE )
                                 {
-                                    vSetField16( pxAnswer, LLMNRAnswer_t, usDataLength, ( uint16_t ) sizeof( pxAnswer->ulIPAddress ) );
-                                    vSetField32( pxAnswer, LLMNRAnswer_t, ulIPAddress, FreeRTOS_ntohl( xEndPoint.ipv4_settings.ulIPAddress ) );
-                                    usLength = ( int16_t ) ( sizeof( *pxAnswer ) + uxDistance );
+                                    /* network buffers are allocated dynamically. */
+
+                                    /* Set the size of the outgoing packet.
+                                     * setting 'xDataLength' determines the minimum number of bytes copied. */
+                                    pxNetworkBuffer->xDataLength = uxDataLength;
+                                    pxNewBuffer = pxDuplicateNetworkBufferWithDescriptor( pxNetworkBuffer,
+                                                                                          uxDataLength +
+                                                                                          uxExtraLength );
+
+                                    if( pxNewBuffer != NULL )
+                                    {
+                                        BaseType_t xOffset1, xOffset2;
+
+                                        xOffset1 = ( BaseType_t ) ( xSet.pucByte - pucUDPPayloadBuffer );
+                                        xOffset2 = ( BaseType_t ) ( ( ( uint8_t * ) xSet.pcRequestedName ) - pucUDPPayloadBuffer );
+
+                                        pxNetworkBuffer = pxNewBuffer;
+                                        pucNewBuffer = &( pxNetworkBuffer->pucEthernetBuffer[ uxUDPOffset ] );
+
+                                        xSet.pucByte = &( pucNewBuffer[ xOffset1 ] );
+                                        xSet.pcRequestedName = ( char * ) &( pucNewBuffer[ xOffset2 ] );
+                                        xSet.pxDNSMessageHeader = ( ( DNSMessage_t * ) pucNewBuffer );
+                                    }
+                                    else
+                                    {
+                                        /* Just to indicate that the message may not be answered. */
+                                        pxNetworkBuffer = NULL;
+                                    }
+                                }
+                                else
+                                {
+                                    /* network buffers are allocated statically. */
+
+                                    /* When xBufferAllocFixedSize is TRUE, check if the buffer size is big enough to
+                                     * store the answer. */
+                                    if( ( uxDataLength + uxExtraLength ) <= ipconfigNETWORK_MTU + ipSIZE_OF_ETH_HEADER )
+                                    {
+                                        pucNewBuffer = &( pxNetworkBuffer->pucEthernetBuffer[ uxUDPOffset ] );
+                                    }
+                                    else
+                                    {
+                                        /* Just to indicate that the message may not be answered. */
+                                        pxNetworkBuffer = NULL;
+                                    }
                                 }
 
-                                prepareReplyDNSMessage( pxNetworkBuffer, usLength );
+                                if( ( pxNetworkBuffer != NULL ) )
+                                {
+                                    size_t uxDistance;
 
-                                /* This function will fill in the eth addresses and send the packet.
-                                 * xReleaseAfterSend = pdFALSE. */
-                                vReturnEthernetFrame( pxNetworkBuffer, pdFALSE );
+                                    /* We leave 'usIdentifier' and 'usQuestions' untouched */
+                                    if( xSet.uxSkipCount >= 2 )
+                                    {
+                                        /* Four bytes back to write usType/usClass. */
+                                        pxAnswer = ( LLMNRAnswer_t * ) ( &( pucNewBuffer[ xSet.uxSkipCount - 2 ] ) );
+                                        /* Follow RFC6762 to set QR bit (section 18.2) and authoritative answer (AA) bit (section 18.4). */
+                                        vSetField16( xSet.pxDNSMessageHeader, DNSMessage_t, usFlags, dnsMDNS_FLAGS_IS_RESPONSE );
+                                        /* When replying to an mDNS request, do not include the Questions section. */
+                                        xSet.usQuestions = 0;
+                                    }
+                                    else
+                                    {
+                                        pxAnswer = ( ( LLMNRAnswer_t * ) xSet.pucByte );
+                                        /* Follow RFC4795 to set QR bit (section 2.1.1) */
+                                        vSetField16( xSet.pxDNSMessageHeader, DNSMessage_t, usFlags, dnsLLMNR_FLAGS_IS_RESPONSE );
+                                    }
+
+                                    vSetField16( xSet.pxDNSMessageHeader, DNSMessage_t, usQuestions, xSet.usQuestions ); /* Might be zero. */
+                                    vSetField16( xSet.pxDNSMessageHeader, DNSMessage_t, usAnswers, 1 );                  /* Provide a single answer */
+                                    vSetField16( xSet.pxDNSMessageHeader, DNSMessage_t, usAuthorityRRs, 0 );             /* No authority */
+                                    vSetField16( xSet.pxDNSMessageHeader, DNSMessage_t, usAdditionalRRs, 0 );            /* No additional info */
+
+                                    if( xSet.usQuestions > 0 )
+                                    {
+                                        pxAnswer->ucNameCode = dnsNAME_IS_OFFSET;
+                                        pxAnswer->ucNameOffset = ( uint8_t ) ( xSet.pcRequestedName - ( char * ) pucNewBuffer );
+                                    }
+
+                                    vSetField16( pxAnswer, LLMNRAnswer_t, usType, xSet.usType );  /* Type A or AAAA: host */
+                                    vSetField16( pxAnswer, LLMNRAnswer_t, usClass, dnsCLASS_IN ); /* 1: Class IN */
+                                    vSetField32( pxAnswer, LLMNRAnswer_t, ulTTL, dnsLLMNR_TTL_VALUE );
+
+                                    uxDistance = ( size_t ) ( ( ( const uint8_t * ) pxAnswer ) - pucNewBuffer );
+
+                                    #if ( ipconfigUSE_IPv6 != 0 )
+                                        if( xSet.usType == dnsTYPE_AAAA_HOST )
+                                        {
+                                            vSetField16( pxAnswer, LLMNRAnswer_t, usDataLength, ipSIZE_OF_IPv6_ADDRESS );
+                                            ( void ) memcpy( &( pxAnswer->ulIPAddress ), xEndPoint.ipv6_settings.xIPAddress.ucBytes, ipSIZE_OF_IPv6_ADDRESS );
+                                            /* An extra 12 bytes will be sent compared to an A-record. */
+                                            usLength = ( int16_t ) ( sizeof( *pxAnswer ) + uxDistance + ipSIZE_OF_IPv6_ADDRESS - sizeof( pxAnswer->ulIPAddress ) );
+                                        }
+                                        else
+                                    #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+                                    {
+                                        vSetField16( pxAnswer, LLMNRAnswer_t, usDataLength, ( uint16_t ) sizeof( pxAnswer->ulIPAddress ) );
+                                        vSetField32( pxAnswer, LLMNRAnswer_t, ulIPAddress, FreeRTOS_ntohl( xEndPoint.ipv4_settings.ulIPAddress ) );
+                                        usLength = ( int16_t ) ( sizeof( *pxAnswer ) + uxDistance );
+                                    }
+
+                                    prepareReplyDNSMessage( pxNetworkBuffer, usLength );
+
+                                    /* This function will fill in the eth addresses and send the packet.
+                                     * xReleaseAfterSend = pdFALSE. */
+                                    vReturnEthernetFrame( pxNetworkBuffer, pdFALSE );
+                                }
+                            }
+                            else
+                            {
+                                /* Not an expected reply. */
                             }
                         }
-                        else
-                        {
-                            /* Not an expected reply. */
-                        }
-                    }
+                    #endif /* if ( ipconfigUSE_DNS_RECORDS == 1 ) */
                 #endif /* ipconfigUSE_LLMNR == 1 */
                 ( void ) uxBytesRead;
             } while( ipFALSE_BOOL );

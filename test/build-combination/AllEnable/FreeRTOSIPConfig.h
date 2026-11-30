@@ -47,6 +47,7 @@
 #define ipconfigUSE_LLMNR                          1
 #define ipconfigUSE_NBNS                           1
 #define ipconfigUSE_MDNS                           1
+#define ipconfigUSE_DNS_RECORDS                    1
 #define ipconfigSUPPORT_OUTGOING_PINGS             1
 #define ipconfigETHERNET_DRIVER_FILTERS_PACKETS    1
 #define ipconfigZERO_COPY_TX_DRIVER                1
