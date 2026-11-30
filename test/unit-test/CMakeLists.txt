@@ -317,6 +317,7 @@ include( ${UNIT_TEST_DIR}/FreeRTOS_DNS_Cache/ut.cmake )
 include( ${UNIT_TEST_DIR}/FreeRTOS_DNS_Networking/ut.cmake )
 include( ${UNIT_TEST_DIR}/FreeRTOS_DNS_Callback/ut.cmake )
 include( ${UNIT_TEST_DIR}/FreeRTOS_DNS_Parser/ut.cmake )
+include( ${UNIT_TEST_DIR}/FreeRTOS_DNS_Records/ut.cmake )
 include( ${UNIT_TEST_DIR}/FreeRTOS_IP/ut.cmake )
 include( ${UNIT_TEST_DIR}/FreeRTOS_IP_DiffConfig/ut.cmake )
 include( ${UNIT_TEST_DIR}/FreeRTOS_IP_DiffConfig1/ut.cmake )
@@ -375,6 +376,7 @@ add_custom_target( coverage
     FreeRTOS_DNS_ConfigNoCallback_utest
     FreeRTOS_DNS_Networking_utest
     FreeRTOS_DNS_Parser_utest
+    FreeRTOS_DNS_Records_utest
     FreeRTOS_ICMP_utest
     FreeRTOS_ICMP_wo_assert_utest
     FreeRTOS_IP_utest

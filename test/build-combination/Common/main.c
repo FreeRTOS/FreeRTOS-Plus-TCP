@@ -39,6 +39,7 @@
 #include "FreeRTOS_Sockets.h"
 #include "FreeRTOS_DHCP.h"
 #include "FreeRTOS_Routing.h"
+#include "FreeRTOS_DNS_Records.h"
 
 #include <string.h>
 #include <stdarg.h>
@@ -196,6 +197,53 @@ int main( void )
     }
 
 #endif /* if ( ipconfigUSE_LLMNR != 0 ) || ( ipconfigUSE_NBNS != 0 ) */
+/*-----------------------------------------------------------*/
+
+#if ( ipconfigUSE_DNS_RECORDS != 0 )
+
+    static DNSRecord_t xDNSRecords[] =
+    {
+        {
+            .usRecordType = dnsTYPE_A_HOST,
+            .pcName = mainDEVICE_NICK_NAME ".local"
+        },
+        {
+            .usRecordType = dnsTYPE_PTR,
+            .pcName = "_build._udp.local",
+            .xData.pcPtrRecord = "combination._build._udp.local"
+        },
+        {
+            .usRecordType = dnsTYPE_SRV,
+            .pcName = "combination._build._udp.local",
+            .xData.xSrvRecord = { .pcTarget = mainDEVICE_NICK_NAME ".local", .usPort = 1234 }
+        },
+    };
+
+    #if ( ipconfigIPv4_BACKWARD_COMPATIBLE == 1 )
+        DNSRecord_t * xApplicationDNSRecordQueryHook( UBaseType_t * puxRecordCount )
+    #else
+        DNSRecord_t * xApplicationDNSRecordQueryHook_Multi( const struct xNetworkEndPoint * pxEndPoint,
+                                                            UBaseType_t * puxRecordCount )
+    #endif
+    {
+        #if ( ipconfigIPv4_BACKWARD_COMPATIBLE == 0 )
+            ( void ) pxEndPoint;
+        #endif
+        *puxRecordCount = sizeof( xDNSRecords ) / sizeof( xDNSRecords[ 0 ] );
+        return xDNSRecords;
+    }
+
+    void xApplicationDNSRecordsMatchedHook( void )
+    {
+        /* A matched PTR record implies the SRV and A records. */
+        if( xDNSRecords[ 1 ].uxServeRecord == dnsRECORD_SERVE_ANSWER )
+        {
+            xDNSRecords[ 0 ].uxServeRecord |= dnsRECORD_SERVE_ADDITIONAL;
+            xDNSRecords[ 2 ].uxServeRecord |= dnsRECORD_SERVE_ADDITIONAL;
+        }
+    }
+
+#endif /* if ( ipconfigUSE_DNS_RECORDS != 0 ) */
 /*-----------------------------------------------------------*/
 
 void vApplicationIdleHook( void )

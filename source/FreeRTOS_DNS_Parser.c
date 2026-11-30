@@ -40,6 +40,7 @@
 #include "FreeRTOS_DNS_Parser.h"
 #include "FreeRTOS_DNS_Cache.h"
 #include "FreeRTOS_DNS_Callback.h"
+#include "FreeRTOS_DNS_Records.h"
 
 #include "NetworkBufferManagement.h"
 
@@ -476,6 +477,13 @@
                 }
 
                 #if ( ( ipconfigUSE_LLMNR == 1 ) || ( ipconfigUSE_MDNS == 1 ) )
+                    #if ( ipconfigUSE_DNS_RECORDS == 1 )
+                        else
+                        {
+                            /* Answer from the DNS records of the application, see FreeRTOS_DNS_Records.c */
+                            vDNSRecords_HandleQuery( pucUDPPayloadBuffer, uxBufferLength, xSet.usPortNumber );
+                        }
+                    #else /* if ( ipconfigUSE_DNS_RECORDS == 1 ) */
 
                     /* No need to check that pcRequestedName != NULL since sQuestions != 0, then
                      * pcRequestedName is assigned with this statement
@@ -697,6 +705,7 @@
                             /* Not an expected reply. */
                         }
                     }
+                    #endif /* if ( ipconfigUSE_DNS_RECORDS == 1 ) */
                 #endif /* ipconfigUSE_LLMNR == 1 */
                 ( void ) uxBytesRead;
             } while( ipFALSE_BOOL );
