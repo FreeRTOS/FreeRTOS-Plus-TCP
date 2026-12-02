@@ -2254,21 +2254,37 @@
                                     uint32_t ulFirst,
                                     uint32_t ulLast )
         {
-            uint32_t ulAckCount;
+            uint32_t ulAckCount = 0U;
             uint32_t ulCurrentSequenceNumber = pxWindow->tx.ulCurrentSequenceNumber;
+            uint32_t ulLastPossible = pxWindow->tx.ulHighestSequenceNumber;
 
-            /* Receive a SACK option. */
-            ulAckCount = prvTCPWindowTxCheckAck( pxWindow, ulFirst, ulLast );
-            ( void ) prvTCPWindowFastRetransmit( pxWindow, ulFirst );
-
-            if( ( xTCPWindowLoggingLevel >= 1 ) && ( xSequenceGreaterThan( ulFirst, ulCurrentSequenceNumber ) != pdFALSE ) )
+            if( pxWindow->tx.ulFINSequenceNumber == ulLastPossible )
             {
-                FreeRTOS_debug_printf( ( "ulTCPWindowTxSack[%u,%u]: from %u to %u (ack = %u)\n",
-                                         pxWindow->usPeerPortNumber,
-                                         pxWindow->usOurPortNumber,
-                                         ( unsigned ) ( ulFirst - pxWindow->tx.ulFirstSequenceNumber ),
-                                         ( unsigned ) ( ulLast - pxWindow->tx.ulFirstSequenceNumber ),
-                                         ( unsigned ) ( pxWindow->tx.ulCurrentSequenceNumber - pxWindow->tx.ulFirstSequenceNumber ) ) );
+                /* The block may cover the FIN, see ulTCPWindowTxAck(). */
+                ulLastPossible++;
+            }
+
+            /* Only use a block within SND.UNA < ulFirst < ulLast <= SND.NXT.  A block
+             * starting at SND.UNA would free data, which RFC 2018 section 8 leaves
+             * to the cumulative ACK. */
+            if( ( xSequenceGreaterThan( ulFirst, ulCurrentSequenceNumber ) != pdFALSE ) &&
+                ( xSequenceLessThan( ulFirst, ulLastPossible ) != pdFALSE ) &&
+                ( xSequenceLessThan( ulFirst, ulLast ) != pdFALSE ) &&
+                ( xSequenceLessThanOrEqual( ulLast, ulLastPossible ) != pdFALSE ) )
+            {
+                /* Receive a SACK option. */
+                ulAckCount = prvTCPWindowTxCheckAck( pxWindow, ulFirst, ulLast );
+                ( void ) prvTCPWindowFastRetransmit( pxWindow, ulFirst );
+
+                if( xTCPWindowLoggingLevel >= 1 )
+                {
+                    FreeRTOS_debug_printf( ( "ulTCPWindowTxSack[%u,%u]: from %u to %u (ack = %u)\n",
+                                             pxWindow->usPeerPortNumber,
+                                             pxWindow->usOurPortNumber,
+                                             ( unsigned ) ( ulFirst - pxWindow->tx.ulFirstSequenceNumber ),
+                                             ( unsigned ) ( ulLast - pxWindow->tx.ulFirstSequenceNumber ),
+                                             ( unsigned ) ( pxWindow->tx.ulCurrentSequenceNumber - pxWindow->tx.ulFirstSequenceNumber ) ) );
+                }
             }
 
             return ulAckCount;
