@@ -2754,6 +2754,38 @@ STATIC_ASSERT( ipconfigDNS_SEND_BLOCK_TIME_TICKS <= portMAX_DELAY );
 
 /*---------------------------------------------------------------------------*/
 
+/*
+ * ipconfigUSE_DNS_RECORDS
+ *
+ * Type: BaseType_t ( ipconfigENABLE | ipconfigDISABLE )
+ *
+ * Replace the built-in single A/AAAA answer of the LLMNR and mDNS responders
+ * with a table of DNS records supplied by the application. Supported record
+ * types are A, AAAA, PTR, SRV and TXT. This makes it possible to implement
+ * e.g. DNS Service Discovery (DNS-SD, RFC 6763).
+ *
+ * When enabled, the application must implement
+ * xApplicationDNSRecordQueryHook() ( or xApplicationDNSRecordQueryHook_Multi()
+ * when ipconfigIPv4_BACKWARD_COMPATIBLE is disabled ) and
+ * xApplicationDNSRecordsMatchedHook(). See FreeRTOS_DNS_Records.h.
+ *
+ * xApplicationDNSQueryHook() ( _Multi ) is then only used by NBNS.
+ */
+
+#ifndef ipconfigUSE_DNS_RECORDS
+    #define ipconfigUSE_DNS_RECORDS    ipconfigDISABLE
+#endif
+
+#if ( ( ipconfigUSE_DNS_RECORDS != ipconfigDISABLE ) && ( ipconfigUSE_DNS_RECORDS != ipconfigENABLE ) )
+    #error Invalid ipconfigUSE_DNS_RECORDS configuration
+#endif
+
+#if ( ipconfigIS_ENABLED( ipconfigUSE_DNS_RECORDS ) && ipconfigIS_DISABLED( ipconfigUSE_MDNS ) && ipconfigIS_DISABLED( ipconfigUSE_LLMNR ) )
+    #error When DNS records are enabled, ipconfigUSE_MDNS or ipconfigUSE_LLMNR must also be enabled
+#endif
+
+/*---------------------------------------------------------------------------*/
+
 /*===========================================================================*/
 /*                                DNS CONFIG                                 */
 /*===========================================================================*/

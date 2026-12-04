@@ -12,6 +12,7 @@ target_sources( freertos_plus_tcp
       include/FreeRTOS_DNS_Globals.h
       include/FreeRTOS_DNS_Networking.h
       include/FreeRTOS_DNS_Parser.h
+      include/FreeRTOS_DNS_Records.h
       include/FreeRTOS_ICMP.h
       include/FreeRTOS_IP.h
       include/FreeRTOS_IP_Common.h
@@ -52,6 +53,7 @@ target_sources( freertos_plus_tcp
       FreeRTOS_DNS_Callback.c
       FreeRTOS_DNS_Networking.c
       FreeRTOS_DNS_Parser.c
+      FreeRTOS_DNS_Records.c
       FreeRTOS_ICMP.c
       FreeRTOS_IP.c
       FreeRTOS_IP_Timers.c
