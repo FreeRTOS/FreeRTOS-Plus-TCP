@@ -108,21 +108,28 @@ BaseType_t xSocketValid( const ConstSocket_t xSocket )
     return( ( xSocket != FREERTOS_INVALID_SOCKET ) && ( xSocket != NULL ) );
 }
 
+void * vSocketClose( FreeRTOS_Socket_t * pxSocket )
+{
+    __CPROVER_assert( pxSocket != NULL, "Closing socket cannot be NULL." );
+    __CPROVER_assert( pxSocket != FREERTOS_INVALID_SOCKET,
+                      "Closing socket cannot be FREERTOS_INVALID_SOCKET." );
+
+    return NULL;
+}
+
 BaseType_t vSocketBind( FreeRTOS_Socket_t * pxSocket,
                         struct freertos_sockaddr * pxBindAddress,
                         size_t uxAddressLength,
                         BaseType_t xInternal )
 {
-    /* Return value is set to zero assuming socket bind will succeed. If it doesn't, it
-     * will hit an assert in the function.  */
-    BaseType_t xRet = 0;
-
     __CPROVER_assert( pxSocket != NULL,
                       "FreeRTOS precondition: pxSocket != NULL" );
+    __CPROVER_assert( pxSocket != FREERTOS_INVALID_SOCKET,
+                      "FreeRTOS precondition: pxSocket != FREERTOS_INVALID_SOCKET" );
     __CPROVER_assert( pxBindAddress != NULL,
                       "FreeRTOS precondition: pxBindAddress != NULL" );
 
-    return xRet;
+    return nondet_BaseType();
 }
 
 /* For the DHCP process loop to be fully covered, we expect FreeRTOS_recvfrom
@@ -143,6 +150,7 @@ int32_t FreeRTOS_recvfrom( Socket_t xSocket,
 
     __CPROVER_assert( pvBuffer != NULL, "FreeRTOS precondition: pvBuffer != NULL" );
     __CPROVER_assert( pxSocket != NULL, "FreeRTOS precondition: pxSocket != NULL" );
+    __CPROVER_assert( pxSocket != FREERTOS_INVALID_SOCKET, "FreeRTOS precondition: pxSocket != FREERTOS_INVALID_SOCKET" );
 
     if( ++recvRespCnt < ( FR_RECV_FROM_SUCCESS_COUNT - 1 ) )
     {

@@ -1415,6 +1415,7 @@ void test_vDHCPv6Process_ResetFromInit()
 
     FreeRTOS_socket_ExpectAndReturn( FREERTOS_AF_INET6, FREERTOS_SOCK_DGRAM, FREERTOS_IPPROTO_UDP, &xLocalDHCPv6Socket );
     xSocketValid_ExpectAndReturn( &xLocalDHCPv6Socket, pdTRUE );
+    xSocketValid_ExpectAndReturn( &xLocalDHCPv6Socket, pdTRUE );
     prvSetCheckerAndReturn_FreeRTOS_setsockopt( &xLocalDHCPv6Socket, sizeof( TickType_t ) );
     FreeRTOS_setsockopt_Stub( xStubFreeRTOS_setsockopt );
     prvSetCheckerAndReturn_vSocketBind( &xLocalDHCPv6Socket );
@@ -1452,6 +1453,7 @@ void test_vDHCPv6Process_ResetFromLease()
 
     FreeRTOS_socket_ExpectAndReturn( FREERTOS_AF_INET6, FREERTOS_SOCK_DGRAM, FREERTOS_IPPROTO_UDP, &xLocalDHCPv6Socket );
     xSocketValid_ExpectAndReturn( &xLocalDHCPv6Socket, pdTRUE );
+    xSocketValid_ExpectAndReturn( &xLocalDHCPv6Socket, pdTRUE );
     prvSetCheckerAndReturn_FreeRTOS_setsockopt( &xLocalDHCPv6Socket, sizeof( TickType_t ) );
     FreeRTOS_setsockopt_Stub( xStubFreeRTOS_setsockopt );
     prvSetCheckerAndReturn_vSocketBind( &xLocalDHCPv6Socket );
@@ -1487,6 +1489,7 @@ void test_vDHCPv6Process_ResetDifferentState()
     xEndPoint.pxDHCPMessage = &xDHCPMessage;
 
     FreeRTOS_socket_ExpectAndReturn( FREERTOS_AF_INET6, FREERTOS_SOCK_DGRAM, FREERTOS_IPPROTO_UDP, &xLocalDHCPv6Socket );
+    xSocketValid_ExpectAndReturn( &xLocalDHCPv6Socket, pdTRUE );
     xSocketValid_ExpectAndReturn( &xLocalDHCPv6Socket, pdTRUE );
     prvSetCheckerAndReturn_FreeRTOS_setsockopt( &xLocalDHCPv6Socket, sizeof( TickType_t ) );
     FreeRTOS_setsockopt_Stub( xStubFreeRTOS_setsockopt );
@@ -3351,6 +3354,7 @@ void test_vDHCPv6Process_prvCloseDHCPv6Socket_MultipleEndpointsCloseSockets()
 
     FreeRTOS_socket_ExpectAndReturn( FREERTOS_AF_INET6, FREERTOS_SOCK_DGRAM, FREERTOS_IPPROTO_UDP, &xLocalDHCPv6Socket[ 0 ] );
     xSocketValid_ExpectAndReturn( &xLocalDHCPv6Socket[ 0 ], pdTRUE );
+    xSocketValid_ExpectAndReturn( &xLocalDHCPv6Socket[ 0 ], pdTRUE );
     prvSetCheckerAndReturn_FreeRTOS_setsockopt( &xLocalDHCPv6Socket[ 0 ], sizeof( TickType_t ) );
     FreeRTOS_setsockopt_Stub( xStubFreeRTOS_setsockopt );
     prvSetCheckerAndReturn_vSocketBind( &xLocalDHCPv6Socket[ 0 ] );
@@ -3471,7 +3475,45 @@ void test_vDHCPv6Process_prvCreateDHCPv6Socket_CreateSocketFail()
 }
 
 /**
- * @brief Endpoints should trigger assertion when vSocketBind return fail.
+ * @brief Endpoints should reset socket handles to NULL when FreeRTOS_socket returns an invalid socket
+ * and assertions are disabled.
+ */
+void test_vDHCPv6Process_prvCreateDHCPv6Socket_CreateSocketInvalid()
+{
+    NetworkEndPoint_t xEndPoint;
+    DHCPMessage_IPv6_t xDHCPMessage;
+
+    memset( &xEndPoint, 0, sizeof( NetworkEndPoint_t ) );
+    memset( &xDHCPMessage, 0, sizeof( DHCPMessage_IPv6_t ) );
+
+    memcpy( xEndPoint.xMACAddress.ucBytes, ucDefaultMACAddress, sizeof( ucDefaultMACAddress ) );
+    memcpy( xEndPoint.ipv6_settings.xPrefix.ucBytes, &xDefaultNetPrefix.ucBytes, sizeof( IPv6_Address_t ) );
+    xEndPoint.ipv6_settings.uxPrefixLength = 64;
+    xEndPoint.bits.bIPv6 = pdTRUE;
+    xEndPoint.bits.bWantDHCP = pdTRUE;
+    xEndPoint.xDHCPData.eDHCPState = eWaitingOffer;
+    xEndPoint.xDHCPData.eExpectedState = eWaitingOffer;
+    xEndPoint.xDHCPData.ulTransactionId = TEST_DHCPV6_TRANSACTION_ID;
+    xEndPoint.xDHCPData.xDHCPSocket = NULL;
+    memcpy( xEndPoint.xDHCPData.ucClientDUID, ucTestDHCPv6OptionClientID, sizeof( ucTestDHCPv6OptionClientID ) );
+    xEndPoint.pxDHCPMessage = &xDHCPMessage;
+
+    pxNetworkEndPoints = &xEndPoint;
+
+    FreeRTOS_socket_ExpectAndReturn( FREERTOS_AF_INET6, FREERTOS_SOCK_DGRAM, FREERTOS_IPPROTO_UDP, FREERTOS_INVALID_SOCKET );
+    xSocketValid_ExpectAndReturn( FREERTOS_INVALID_SOCKET, pdTRUE );
+    xSocketValid_ExpectAndReturn( FREERTOS_INVALID_SOCKET, pdFALSE );
+    vDHCP_RATimerReload_Expect( &xEndPoint, dhcpINITIAL_TIMER_PERIOD );
+
+    vDHCPv6Process( pdTRUE, &xEndPoint );
+
+    TEST_ASSERT_EQUAL( NULL, xDHCPv6Socket );
+    TEST_ASSERT_EQUAL( NULL, xEndPoint.xDHCPData.xDHCPSocket );
+    TEST_ASSERT_EQUAL( eWaitingSendFirstDiscover, xEndPoint.xDHCPData.eDHCPState );
+}
+
+/**
+ * @brief Endpoints should close and clear the DHCPv6 socket when vSocketBind fails.
  */
 void test_vDHCPv6Process_prvCreateDHCPv6Socket_BindSocketFail()
 {
@@ -3499,11 +3541,18 @@ void test_vDHCPv6Process_prvCreateDHCPv6Socket_BindSocketFail()
 
     FreeRTOS_socket_ExpectAndReturn( FREERTOS_AF_INET6, FREERTOS_SOCK_DGRAM, FREERTOS_IPPROTO_UDP, &xLocalDHCPv6Socket );
     xSocketValid_ExpectAndReturn( &xLocalDHCPv6Socket, pdTRUE );
+    xSocketValid_ExpectAndReturn( &xLocalDHCPv6Socket, pdTRUE );
     prvSetCheckerAndReturn_FreeRTOS_setsockopt( &xLocalDHCPv6Socket, sizeof( TickType_t ) );
     FreeRTOS_setsockopt_Stub( xStubFreeRTOS_setsockopt );
     vSocketBind_IgnoreAndReturn( 1 );
+    vSocketClose_ExpectAndReturn( &xLocalDHCPv6Socket, NULL );
+    vDHCP_RATimerReload_Expect( &xEndPoint, dhcpINITIAL_TIMER_PERIOD );
 
-    catch_assert( vDHCPv6Process( pdTRUE, &xEndPoint ) );
+    vDHCPv6Process( pdTRUE, &xEndPoint );
+
+    TEST_ASSERT_EQUAL( NULL, xDHCPv6Socket );
+    TEST_ASSERT_EQUAL( NULL, xEndPoint.xDHCPData.xDHCPSocket );
+    TEST_ASSERT_EQUAL( eWaitingSendFirstDiscover, xEndPoint.xDHCPData.eDHCPState );
 }
 
 /**
