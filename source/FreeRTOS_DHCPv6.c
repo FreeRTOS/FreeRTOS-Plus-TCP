@@ -893,31 +893,46 @@ static void prvCreateDHCPv6Socket( NetworkEndPoint_t * pxEndPoint )
         xDHCPv6Socket = FreeRTOS_socket( FREERTOS_AF_INET6, FREERTOS_SOCK_DGRAM, FREERTOS_IPPROTO_UDP );
         configASSERT( xSocketValid( xDHCPv6Socket ) == pdTRUE );
 
-        /* Ensure the Rx and Tx timeouts are zero as the DHCP executes in the
-         * context of the IP task. */
-        ( void ) FreeRTOS_setsockopt( xDHCPv6Socket, 0, FREERTOS_SO_RCVTIMEO, &( xTimeoutTime ), sizeof( TickType_t ) );
-        ( void ) FreeRTOS_setsockopt( xDHCPv6Socket, 0, FREERTOS_SO_SNDTIMEO, &( xTimeoutTime ), sizeof( TickType_t ) );
+        /* MISRA Ref 11.4.1 [Socket error and integer to pointer conversion] */
+        /* More details at: https://github.com/FreeRTOS/FreeRTOS-Plus-TCP/blob/main/MISRA.md#rule-114 */
+        /* coverity[misra_c_2012_rule_11_4_violation] */
+        if( xSocketValid( xDHCPv6Socket ) == pdTRUE )
+        {
+            /* Ensure the Rx and Tx timeouts are zero as the DHCP executes in the
+             * context of the IP task. */
+            ( void ) FreeRTOS_setsockopt( xDHCPv6Socket, 0, FREERTOS_SO_RCVTIMEO, &( xTimeoutTime ), sizeof( TickType_t ) );
+            ( void ) FreeRTOS_setsockopt( xDHCPv6Socket, 0, FREERTOS_SO_SNDTIMEO, &( xTimeoutTime ), sizeof( TickType_t ) );
 
-        memset( &xAddress, 0, sizeof( xAddress ) );
-        xAddress.sin_family = FREERTOS_AF_INET6;
-        xAddress.sin_len = ( uint8_t ) sizeof( xAddress );
-        /* Bind to the standard DHCP client port. */
-        xAddress.sin_port = FreeRTOS_htons( ipDHCPv6_CLIENT_PORT );
-        xReturn = vSocketBind( xDHCPv6Socket, &xAddress, sizeof( xAddress ), pdFALSE );
-        configASSERT( xReturn == 0 );
-        xDHCPv6SocketUserCount = 1;
-        FreeRTOS_printf( ( "DHCP-socket[%02x-%02x]: DHCP Socket Create\n",
-                           pxEndPoint->xMACAddress.ucBytes[ 4 ],
-                           pxEndPoint->xMACAddress.ucBytes[ 5 ] ) );
+            ( void ) memset( &xAddress, 0, sizeof( xAddress ) );
+            xAddress.sin_family = FREERTOS_AF_INET6;
+            xAddress.sin_len = ( uint8_t ) sizeof( xAddress );
+            /* Bind to the standard DHCP client port. */
+            xAddress.sin_port = FreeRTOS_htons( ipDHCPv6_CLIENT_PORT );
+            xReturn = vSocketBind( xDHCPv6Socket, &xAddress, sizeof( xAddress ), pdFALSE );
+            xDHCPv6SocketUserCount = 1;
+            EP_DHCPData.xDHCPSocket = xDHCPv6Socket;
+            FreeRTOS_printf( ( "DHCP-socket[%02x-%02x]: DHCP Socket Create\n",
+                               pxEndPoint->xMACAddress.ucBytes[ 4 ],
+                               pxEndPoint->xMACAddress.ucBytes[ 5 ] ) );
 
-        ( void ) xReturn;
+            if( xReturn != 0 )
+            {
+                /* Binding failed, close the socket again. */
+                prvCloseDHCPv6Socket( pxEndPoint );
+            }
+        }
+        else
+        {
+            /* Change to NULL for easier testing. */
+            xDHCPv6Socket = NULL;
+            EP_DHCPData.xDHCPSocket = NULL;
+        }
     }
     else
     {
         xDHCPv6SocketUserCount++;
+        EP_DHCPData.xDHCPSocket = xDHCPv6Socket;
     }
-
-    EP_DHCPData.xDHCPSocket = xDHCPv6Socket;
 }
 /*-----------------------------------------------------------*/
 
