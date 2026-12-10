@@ -1712,7 +1712,7 @@
             EP_DHCPData.xDHCPTxPeriod = pdMS_TO_TICKS( 3000U + ( ulNumbers[ 0 ] & 0x3ffU ) ); /*  do ARP test every (3 + 0-1024mS) seconds. */
 
             xARPHadIPClash = pdFALSE;                                                         /* reset flag that shows if have ARP clash. */
-            vARPSendGratuitous();
+            FreeRTOS_OutputARPRequest_Multi( pxEndPoint, EP_IPv4_SETTINGS.ulIPAddress );
         }
 
     #endif /* ipconfigDHCP_FALL_BACK_AUTO_IP */
