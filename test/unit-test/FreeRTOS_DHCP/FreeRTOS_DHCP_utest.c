@@ -1120,8 +1120,9 @@ void test_vDHCPProcess_eWaitingOfferRecvfromFailsTimeoutGiveUp( void ) /* prvClo
 
     xApplicationGetRandomNumber_ExpectAnyArgsAndReturn( pdTRUE );
 
-    /* Ignore the call to this function. */
-    vARPSendGratuitous_Ignore();
+    /* Expect a gratuitous ARP request for the candidate link-local IP. */
+    FreeRTOS_OutputARPRequest_Multi_Expect( pxEndPoint, 0U );
+    FreeRTOS_OutputARPRequest_Multi_IgnoreArg_ulIPAddress();
 
     vDHCPProcess( pdFALSE, pxEndPoint );
 
@@ -5526,7 +5527,8 @@ void test_vDHCPProcess_eGetLinkLayerAddress_Timeout_ARPIPClash( void ) /* prvPre
     /* Then expect the socket to be closed. */
     vSocketClose_ExpectAndReturn( &xTestSocket, NULL );
     xApplicationGetRandomNumber_ExpectAnyArgsAndReturn( pdTRUE );
-    vARPSendGratuitous_Expect();
+    FreeRTOS_OutputARPRequest_Multi_Expect( pxEndPoint, 0U );
+    FreeRTOS_OutputARPRequest_Multi_IgnoreArg_ulIPAddress();
 
     vDHCPProcessEndPoint( pdFALSE, pdFALSE, pxEndPoint );
 
@@ -5559,7 +5561,8 @@ void test_vDHCPProcess_eGetLinkLayerAddress_Timeout_ARPIPClash_NoSocketInUse( vo
     xApplicationGetRandomNumber_ExpectAnyArgsAndReturn( pdTRUE );
     /* Then expect the socket to be closed. */
     xApplicationGetRandomNumber_ExpectAnyArgsAndReturn( pdTRUE );
-    vARPSendGratuitous_Expect();
+    FreeRTOS_OutputARPRequest_Multi_Expect( pxEndPoint, 0U );
+    FreeRTOS_OutputARPRequest_Multi_IgnoreArg_ulIPAddress();
 
     vDHCPProcessEndPoint( pdFALSE, pdFALSE, pxEndPoint );
 
@@ -5590,7 +5593,8 @@ void test_vDHCPProcess_eGetLinkLayerAddress_Timeout_ARPIPClash_TwoSocketsInUse( 
     xApplicationGetRandomNumber_ExpectAnyArgsAndReturn( pdTRUE );
 
     xApplicationGetRandomNumber_ExpectAnyArgsAndReturn( pdTRUE );
-    vARPSendGratuitous_Expect();
+    FreeRTOS_OutputARPRequest_Multi_Expect( pxEndPoint, 0U );
+    FreeRTOS_OutputARPRequest_Multi_IgnoreArg_ulIPAddress();
 
     vDHCPProcessEndPoint( pdFALSE, pdFALSE, pxEndPoint );
 
