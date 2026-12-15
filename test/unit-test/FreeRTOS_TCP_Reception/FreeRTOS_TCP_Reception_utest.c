@@ -307,6 +307,74 @@ void test_prvCheckOptions_MSS_WSF_SYN_on( void )
     TEST_ASSERT_EQUAL( pdPASS, xReturn );
 }
 
+/* Test for prvCheckOptions read-only validation when pxSocket is NULL. */
+void test_prvCheckOptions_NullSocket_Valid_MSS_WSF( void )
+{
+    BaseType_t xReturn;
+
+    pxNetworkBuffer = &xNetworkBuffer;
+    pxNetworkBuffer->pucEthernetBuffer = ucEthernetBuffer;
+
+    ProtocolHeaders_t * pxProtocolHeader = ( ( ProtocolHeaders_t * )
+                                             &( pxNetworkBuffer->pucEthernetBuffer[ ( size_t ) ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv4_HEADER ] ) );
+    TCPHeader_t * pxTCPHeader = &( pxProtocolHeader->xTCPHeader );
+
+    pxTCPHeader->ucTCPOffset = 0x80;
+    pxNetworkBuffer->xDataLength = 0x50;
+    pxTCPHeader->ucTCPFlags |= tcpTCP_FLAG_SYN;
+    memcpy( ( void * ) pxTCPHeader->ucOptdata, ( void * ) ucTCPOptions_good_MSS_WSF, sizeof( ucTCPOptions_good_MSS_WSF ) );
+
+    uxIPHeaderSizePacket_ExpectAnyArgsAndReturn( ipSIZE_OF_IPv4_HEADER );
+    usChar2u16_ExpectAnyArgsAndReturn( 500 );
+    xReturn = prvCheckOptions( NULL, pxNetworkBuffer );
+    TEST_ASSERT_EQUAL( pdPASS, xReturn );
+}
+
+/* Test for prvCheckOptions read-only validation failure when pxSocket is NULL. */
+void test_prvCheckOptions_NullSocket_Bad_Options( void )
+{
+    BaseType_t xReturn;
+
+    pxNetworkBuffer = &xNetworkBuffer;
+    pxNetworkBuffer->pucEthernetBuffer = ucEthernetBuffer;
+
+    ProtocolHeaders_t * pxProtocolHeader = ( ( ProtocolHeaders_t * )
+                                             &( pxNetworkBuffer->pucEthernetBuffer[ ( size_t ) ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv4_HEADER ] ) );
+    TCPHeader_t * pxTCPHeader = &( pxProtocolHeader->xTCPHeader );
+
+    pxTCPHeader->ucTCPOffset = 0x80;
+    pxNetworkBuffer->xDataLength = 0x50;
+    pxTCPHeader->ucTCPFlags |= tcpTCP_FLAG_SYN;
+    memcpy( ( void * ) pxTCPHeader->ucOptdata, ( void * ) ucTCPOptions_bad_MSS_WSF, sizeof( ucTCPOptions_bad_MSS_WSF ) );
+
+    uxIPHeaderSizePacket_ExpectAnyArgsAndReturn( ipSIZE_OF_IPv4_HEADER );
+    usChar2u16_ExpectAnyArgsAndReturn( 500 );
+    xReturn = prvCheckOptions( NULL, pxNetworkBuffer );
+    TEST_ASSERT_EQUAL( pdFAIL, xReturn );
+}
+
+/* Test for prvCheckOptions read-only validation with SACK option when pxSocket is NULL. */
+void test_prvCheckOptions_NullSocket_SACK( void )
+{
+    BaseType_t xReturn;
+    uint8_t ucSackOpts[ 12 ] = { tcpTCP_OPT_SACK_A, 10, 0, 0, 0, 1, 0, 0, 0, 2, tcpTCP_OPT_END, 0 };
+
+    pxNetworkBuffer = &xNetworkBuffer;
+    pxNetworkBuffer->pucEthernetBuffer = ucEthernetBuffer;
+
+    ProtocolHeaders_t * pxProtocolHeader = ( ( ProtocolHeaders_t * )
+                                             &( pxNetworkBuffer->pucEthernetBuffer[ ( size_t ) ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv4_HEADER ] ) );
+    TCPHeader_t * pxTCPHeader = &( pxProtocolHeader->xTCPHeader );
+
+    pxTCPHeader->ucTCPOffset = 0x80;
+    pxNetworkBuffer->xDataLength = 0x50;
+    memcpy( ( void * ) pxTCPHeader->ucOptdata, ( void * ) ucSackOpts, sizeof( ucSackOpts ) );
+
+    uxIPHeaderSizePacket_ExpectAnyArgsAndReturn( ipSIZE_OF_IPv4_HEADER );
+    xReturn = prvCheckOptions( NULL, pxNetworkBuffer );
+    TEST_ASSERT_EQUAL( pdPASS, xReturn );
+}
+
 /* Test for prvSingleStepTCPHeaderOptions function. */
 void test_prvSingleStepTCPHeaderOptions_SACK( void )
 {
