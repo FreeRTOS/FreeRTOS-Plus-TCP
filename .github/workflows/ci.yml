@@ -114,7 +114,8 @@ jobs:
         uses: FreeRTOS/CI-CD-Github-Actions/coverage-cop@main
         with:
           coverage-file: ./test/unit-test/build/coverage.info
-          branch-coverage-min: 99.7
+          # 99.5, not 99.7: GCC 15 emits unreachable switch edges that GCC 13 did not.
+          branch-coverage-min: 99.5
           line-coverage-min: 99.9
 
   spell-check:
