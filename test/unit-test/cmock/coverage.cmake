@@ -18,6 +18,7 @@ execute_process( COMMAND lcov --directory ${CMAKE_BINARY_DIR}
                          --initial
                          --capture
                          --rc branch_coverage=1
+                         --ignore-errors inconsistent
                          --gcov-tool gcov
                          --output-file=${CMAKE_BINARY_DIR}/base_coverage.info
         )
@@ -51,6 +52,7 @@ execute_process(COMMAND ruby
 execute_process(
             COMMAND lcov --capture
                          --rc branch_coverage=1
+                         --ignore-errors inconsistent
                          --base-directory ${CMAKE_BINARY_DIR}
                          --directory ${CMAKE_BINARY_DIR}
                          --gcov-tool gcov
