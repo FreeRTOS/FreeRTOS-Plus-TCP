@@ -319,9 +319,10 @@ void test_xProcessReceivedUDPPacket_IPv6_LLMNRReplyFail()
 }
 
 /**
- * @brief To validate the scenario that receives NBNS request packet and pass.
+ * @brief To validate that an NBNS request received over IPv6 is not passed
+ *        to the IPv4-only NBNS handler, and is dropped.
  */
-void test_xProcessReceivedUDPPacket_IPv6_NBNSRequestPass()
+void test_xProcessReceivedUDPPacket_IPv6_NBNSRequestDropped()
 {
     BaseType_t xReturn;
     uint16_t usSrcPort = 1024U;
@@ -342,40 +343,8 @@ void test_xProcessReceivedUDPPacket_IPv6_NBNSRequestPass()
     pxUDPv6Packet->xUDPHeader.usSourcePort = FreeRTOS_htons( usSrcPort );
     pxUDPv6Packet->xUDPHeader.usDestinationPort = usDestPortNetworkEndian;
 
+    /* No call to ulNBNSHandlePacket() is expected. */
     pxUDPSocketLookup_ExpectAndReturn( usDestPortNetworkEndian, NULL );
-    ulNBNSHandlePacket_ExpectAndReturn( &xNetworkBuffer, pdTRUE );
-
-    xReturn = xProcessReceivedUDPPacket_IPv6( &xNetworkBuffer, usDestPortNetworkEndian, &xIsWaitingForARPResolution );
-
-    TEST_ASSERT_EQUAL( pdTRUE, xReturn );
-}
-
-/**
- * @brief To validate the scenario that receives NBNS request packet and fail.
- */
-void test_xProcessReceivedUDPPacket_IPv6_NBNSRequestFail()
-{
-    BaseType_t xReturn;
-    uint16_t usSrcPort = 1024U;
-    uint16_t usDestPort = ipNBNS_PORT;
-    uint16_t usDestPortNetworkEndian = FreeRTOS_htons( usDestPort );
-    BaseType_t xIsWaitingForARPResolution;
-    NetworkBufferDescriptor_t xNetworkBuffer;
-    uint8_t pucEthernetBuffer[ ipconfigTCP_MSS ];
-    UDPPacket_IPv6_t * pxUDPv6Packet;
-
-    memset( &xNetworkBuffer, 0, sizeof( xNetworkBuffer ) );
-    memset( pucEthernetBuffer, 0, sizeof( pucEthernetBuffer ) );
-
-    xNetworkBuffer.pucEthernetBuffer = pucEthernetBuffer;
-    pxUDPv6Packet = ( UDPPacket_IPv6_t * ) pucEthernetBuffer;
-
-    pxUDPv6Packet->xUDPHeader.usChecksum = 0x1234U;
-    pxUDPv6Packet->xUDPHeader.usSourcePort = FreeRTOS_htons( usSrcPort );
-    pxUDPv6Packet->xUDPHeader.usDestinationPort = usDestPortNetworkEndian;
-
-    pxUDPSocketLookup_ExpectAndReturn( usDestPortNetworkEndian, NULL );
-    ulNBNSHandlePacket_ExpectAndReturn( &xNetworkBuffer, pdFAIL );
 
     xReturn = xProcessReceivedUDPPacket_IPv6( &xNetworkBuffer, usDestPortNetworkEndian, &xIsWaitingForARPResolution );
 
@@ -383,9 +352,10 @@ void test_xProcessReceivedUDPPacket_IPv6_NBNSRequestFail()
 }
 
 /**
- * @brief To validate the scenario that receives NBNS Reply packet and pass.
+ * @brief To validate that an NBNS reply received over IPv6 is not passed
+ *        to the IPv4-only NBNS handler, and is dropped.
  */
-void test_xProcessReceivedUDPPacket_IPv6_NBNSReplyPass()
+void test_xProcessReceivedUDPPacket_IPv6_NBNSReplyDropped()
 {
     BaseType_t xReturn;
     uint16_t usSrcPort = ipNBNS_PORT;
@@ -406,40 +376,8 @@ void test_xProcessReceivedUDPPacket_IPv6_NBNSReplyPass()
     pxUDPv6Packet->xUDPHeader.usSourcePort = FreeRTOS_htons( usSrcPort );
     pxUDPv6Packet->xUDPHeader.usDestinationPort = usDestPortNetworkEndian;
 
+    /* No call to ulNBNSHandlePacket() is expected. */
     pxUDPSocketLookup_ExpectAndReturn( usDestPortNetworkEndian, NULL );
-    ulNBNSHandlePacket_ExpectAndReturn( &xNetworkBuffer, pdTRUE );
-
-    xReturn = xProcessReceivedUDPPacket_IPv6( &xNetworkBuffer, usDestPortNetworkEndian, &xIsWaitingForARPResolution );
-
-    TEST_ASSERT_EQUAL( pdTRUE, xReturn );
-}
-
-/**
- * @brief To validate the scenario that receives NBNS Reply packet and fail.
- */
-void test_xProcessReceivedUDPPacket_IPv6_NBNSReplyFail()
-{
-    BaseType_t xReturn;
-    uint16_t usSrcPort = ipNBNS_PORT;
-    uint16_t usDestPort = 1024U;
-    uint16_t usDestPortNetworkEndian = FreeRTOS_htons( usDestPort );
-    BaseType_t xIsWaitingForARPResolution;
-    NetworkBufferDescriptor_t xNetworkBuffer;
-    uint8_t pucEthernetBuffer[ ipconfigTCP_MSS ];
-    UDPPacket_IPv6_t * pxUDPv6Packet;
-
-    memset( &xNetworkBuffer, 0, sizeof( xNetworkBuffer ) );
-    memset( pucEthernetBuffer, 0, sizeof( pucEthernetBuffer ) );
-
-    xNetworkBuffer.pucEthernetBuffer = pucEthernetBuffer;
-    pxUDPv6Packet = ( UDPPacket_IPv6_t * ) pucEthernetBuffer;
-
-    pxUDPv6Packet->xUDPHeader.usChecksum = 0x1234U;
-    pxUDPv6Packet->xUDPHeader.usSourcePort = FreeRTOS_htons( usSrcPort );
-    pxUDPv6Packet->xUDPHeader.usDestinationPort = usDestPortNetworkEndian;
-
-    pxUDPSocketLookup_ExpectAndReturn( usDestPortNetworkEndian, NULL );
-    ulNBNSHandlePacket_ExpectAndReturn( &xNetworkBuffer, pdFAIL );
 
     xReturn = xProcessReceivedUDPPacket_IPv6( &xNetworkBuffer, usDestPortNetworkEndian, &xIsWaitingForARPResolution );
 

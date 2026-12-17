@@ -1661,8 +1661,10 @@ const MACAddress_t xMDNS_MacAddressIPv6 = { { 0x33, 0x33, 0x00, 0x00, 0x00, 0xFB
 
             size_t uxBytesNeeded = sizeof( UDPPacket_t ) + sizeof( NBNSRequest_t );
 
-            /* Check for minimum buffer size. */
-            if( pxNetworkBuffer->xDataLength >= uxBytesNeeded )
+            /* NBNS is IPv4 only, and the payload offset used here assumes an
+             * IPv4 header. Check for an IPv4 frame and the minimum buffer size. */
+            if( ( uxIPHeaderSizePacket( pxNetworkBuffer ) == ipSIZE_OF_IPv4_HEADER ) &&
+                ( pxNetworkBuffer->xDataLength >= uxBytesNeeded ) )
             {
                 DNS_TreatNBNS( pucUDPPayloadBuffer,
                                pxNetworkBuffer->xDataLength,

@@ -707,6 +707,28 @@ void test_ulNBNSHandlePacket_FailSmallBuffer( void )
 }
 
 /**
+ * @brief Ensures that an NBNS packet in an IPv6 frame is not parsed:
+ *        the NBNS handler is IPv4 only.
+ */
+void test_ulNBNSHandlePacket_IPv6FrameNotParsed( void )
+{
+    uint32_t ret;
+    NetworkBufferDescriptor_t xNetworkBuffer;
+    size_t uxBytesNeeded = sizeof( UDPPacket_IPv6_t ) + sizeof( NBNSRequest_t );
+
+    xNetworkBuffer.xDataLength = uxBytesNeeded;
+    xNetworkBuffer.pucEthernetBuffer = malloc( uxBytesNeeded );
+
+    /* No call to DNS_TreatNBNS() is expected. */
+    uxIPHeaderSizePacket_IgnoreAndReturn( ipSIZE_OF_IPv6_HEADER );
+
+    ret = ulNBNSHandlePacket( &xNetworkBuffer );
+    TEST_ASSERT_EQUAL( pdFAIL, ret );
+
+    free( xNetworkBuffer.pucEthernetBuffer );
+}
+
+/**
  * @brief Ensures that vDNSCheckCallback is called
  */
 void test_FreeRTOS_gethostbyname_CancelSuccess( void )
