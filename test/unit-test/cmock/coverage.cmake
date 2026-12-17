@@ -17,8 +17,7 @@ execute_process( COMMAND lcov --directory ${CMAKE_BINARY_DIR}
                          --base-directory ${CMAKE_BINARY_DIR}
                          --initial
                          --capture
-                         --rc lcov_branch_coverage=1
-                         --rc genhtml_branch_coverage=1
+                         --rc branch_coverage=1
                          --gcov-tool gcov
                          --output-file=${CMAKE_BINARY_DIR}/base_coverage.info
         )
@@ -51,8 +50,7 @@ execute_process(COMMAND ruby
 # capture data after running the tests
 execute_process(
             COMMAND lcov --capture
-                         --rc lcov_branch_coverage=1
-                         --rc genhtml_branch_coverage=1
+                         --rc branch_coverage=1
                          --base-directory ${CMAKE_BINARY_DIR}
                          --directory ${CMAKE_BINARY_DIR}
                          --gcov-tool gcov
@@ -72,13 +70,13 @@ execute_process(
                          --add-tracefile ${CMAKE_BINARY_DIR}/second_coverage.info
                          --output-file ${CMAKE_BINARY_DIR}/coverage.info
                          --no-external
-                         --rc lcov_branch_coverage=1
+                         --rc branch_coverage=1
         )
 
 if(1)
 # Remove kernel coverage
 execute_process(
-           COMMAND lcov --rc lcov_branch_coverage=1
+           COMMAND lcov --rc branch_coverage=1
                         --remove ${CMAKE_BINARY_DIR}/coverage.info
                         *FreeRTOS-Kernel*
                         --output-file ${CMAKE_BINARY_DIR}/coverage.info
@@ -86,7 +84,7 @@ execute_process(
 
 # Remove portable coverage
 execute_process(
-           COMMAND lcov --rc lcov_branch_coverage=1
+           COMMAND lcov --rc branch_coverage=1
                         --remove ${CMAKE_BINARY_DIR}/coverage.info
                         *portable*
                         --output-file ${CMAKE_BINARY_DIR}/coverage.info
@@ -94,7 +92,7 @@ execute_process(
 
 # Remove stubs coverage
 execute_process(
-           COMMAND lcov --rc lcov_branch_coverage=1
+           COMMAND lcov --rc branch_coverage=1
                         --remove ${CMAKE_BINARY_DIR}/coverage.info
                         *stubs*
                         --output-file ${CMAKE_BINARY_DIR}/coverage.info
@@ -102,7 +100,7 @@ execute_process(
 endif()
 
 execute_process(
-            COMMAND genhtml --rc lcov_branch_coverage=1
+            COMMAND genhtml --rc branch_coverage=1
                             --branch-coverage
                             --output-directory ${CMAKE_BINARY_DIR}/coverage
                                 ${CMAKE_BINARY_DIR}/coverage.info
