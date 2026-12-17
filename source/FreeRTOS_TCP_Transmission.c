@@ -718,6 +718,66 @@
 /*-----------------------------------------------------------*/
 
 /**
+ * @brief Check whether a network buffer has room for the TCP header plus
+ *        'uxOptionsLength' bytes of options.
+ *
+ * @param[in] pxNetworkBuffer The network buffer that will be used for the reply.
+ * @param[in] uxOptionsLength The number of option bytes that will be written.
+ *
+ * @return pdTRUE when the options fit, otherwise pdFALSE.
+ *
+ * @note Checked against 'xDataLength' because the descriptor does not expose the
+ *       allocated capacity.  Fixed-size buffers are at least MTU sized, asserted
+ *       in BufferAllocation_1.c, so they always have room.
+ */
+    BaseType_t xTCPBufferHasOptionSpace( const NetworkBufferDescriptor_t * pxNetworkBuffer,
+                                         UBaseType_t uxOptionsLength )
+    {
+        BaseType_t xReturn = pdTRUE;
+        size_t uxNeeded;
+
+        if( xBufferAllocFixedSize == pdFALSE )
+        {
+            uxNeeded = ipSIZE_OF_ETH_HEADER + uxIPHeaderSizePacket( pxNetworkBuffer ) + ipSIZE_OF_TCP_HEADER + ( size_t ) uxOptionsLength;
+
+            if( pxNetworkBuffer->xDataLength < uxNeeded )
+            {
+                xReturn = pdFALSE;
+            }
+        }
+
+        return xReturn;
+    }
+/*-----------------------------------------------------------*/
+
+/**
+ * @brief Make sure the reply buffer can hold the TCP header plus
+ *        'uxOptionsLength' bytes of options, resizing it when necessary.
+ *
+ * @param[in] pxSocket The socket that owns the connection.
+ * @param[in] pxNetworkBuffer The network buffer to be checked.
+ * @param[in] uxOptionsLength The number of option bytes that will be written.
+ *
+ * @return The buffer to use, which may be a copy, in which case
+ *         'pxNetworkBuffer' has been released.  NULL on allocation failure,
+ *         leaving 'pxNetworkBuffer' valid and owned by the caller.
+ */
+    NetworkBufferDescriptor_t * prvTCPReserveOptionSpace( const FreeRTOS_Socket_t * pxSocket,
+                                                          NetworkBufferDescriptor_t * pxNetworkBuffer,
+                                                          UBaseType_t uxOptionsLength )
+    {
+        NetworkBufferDescriptor_t * pxReturn = pxNetworkBuffer;
+
+        if( xTCPBufferHasOptionSpace( pxNetworkBuffer, uxOptionsLength ) == pdFALSE )
+        {
+            pxReturn = prvTCPBufferResize( pxSocket, pxNetworkBuffer, 0, uxOptionsLength );
+        }
+
+        return pxReturn;
+    }
+/*-----------------------------------------------------------*/
+
+/**
  * @brief Called by prvTCPReturnPacket(), this function makes sure that the network buffer
  *        has 'pxEndPoint' set properly.
  * @param[in] pxSocket The socket on which the packet is being sent.
@@ -1087,7 +1147,20 @@
             const void * pvCopySource;
             void * pvCopyDest;
 
-            if( uxOptionsLength != 0U )
+            if( ( uxOptionsLength != 0U ) &&
+                ( xTCPBufferHasOptionSpace( pxNetworkBuffer, uxOptionsLength ) == pdFALSE ) )
+            {
+                /* No room for the options.  Omitting them here only costs the
+                 * peer a retransmission round, so it is preferable to writing
+                 * past the buffer.  The caller is expected to have made room
+                 * with prvTCPReserveOptionSpace(). */
+                FreeRTOS_debug_printf( ( "SACK[%u,%u]: no room for %u option bytes, not sent\n",
+                                         pxSocket->usLocalPort,
+                                         pxSocket->u.xTCP.usRemotePort,
+                                         ( unsigned ) uxOptionsLength ) );
+                uxOptionsLength = 0U;
+            }
+            else if( uxOptionsLength != 0U )
             {
                 /* TCP options must be sent because a packet which is out-of-order
                  * was received. */
@@ -1117,7 +1190,9 @@
             else
         #endif /* ipconfigUSE_TCP_WIN */
 
-        if( ( pxSocket->u.xTCP.eTCPState >= eESTABLISHED ) && ( pxSocket->u.xTCP.bits.bMssChange != ipFALSE_BOOL ) )
+        if( ( pxSocket->u.xTCP.eTCPState >= eESTABLISHED ) &&
+            ( pxSocket->u.xTCP.bits.bMssChange != ipFALSE_BOOL ) &&
+            ( xTCPBufferHasOptionSpace( pxNetworkBuffer, tcpTCP_OPT_MSS_LEN ) != pdFALSE ) )
         {
             /* TCP options must be sent because the MSS has changed. */
             pxSocket->u.xTCP.bits.bMssChange = ipFALSE_BOOL;
