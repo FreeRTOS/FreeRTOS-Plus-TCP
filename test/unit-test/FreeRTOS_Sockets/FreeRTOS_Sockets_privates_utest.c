@@ -2355,6 +2355,8 @@ void test_xTCPTimerCheck_EmptyList( void )
 
     xTaskGetTickCount_ExpectAndReturn( 0 );
 
+    vSocketCloseNextTime_Expect( NULL );
+
     listGET_HEAD_ENTRY_ExpectAndReturn( &xBoundTCPSocketsList, ( ListItem_t * ) &( xBoundTCPSocketsList.xListEnd ) );
 
     xReturn = xTCPTimerCheck( xWillSleep );
@@ -2376,6 +2378,8 @@ void test_xTCPTimerCheck_NonEmptyList_SocketCheckError( void )
     xSocket.u.xTCP.usTimeout = 10;
 
     xTaskGetTickCount_ExpectAndReturn( 100 );
+
+    vSocketCloseNextTime_Expect( NULL );
 
     listGET_HEAD_ENTRY_ExpectAndReturn( &xBoundTCPSocketsList, &xLocalListItem );
 
@@ -2406,6 +2410,8 @@ void test_xTCPTimerCheck_NonEmptyList_NoError( void )
 
     xTaskGetTickCount_ExpectAndReturn( 100 );
 
+    vSocketCloseNextTime_Expect( NULL );
+
     listGET_HEAD_ENTRY_ExpectAndReturn( &xBoundTCPSocketsList, &xLocalListItem );
 
     listGET_LIST_ITEM_OWNER_ExpectAndReturn( &xLocalListItem, &xSocket );
@@ -2435,6 +2441,8 @@ void test_xTCPTimerCheck_NonEmptyList_DeltaLessThanTimeout( void )
     xSocket.u.xTCP.usTimeout = 10;
 
     xTaskGetTickCount_ExpectAndReturn( 0 );
+
+    vSocketCloseNextTime_Expect( NULL );
 
     listGET_HEAD_ENTRY_ExpectAndReturn( &xBoundTCPSocketsList, &xLocalListItem );
 
@@ -2468,6 +2476,8 @@ void test_xTCPTimerCheck_NonEmptyList_DeltaLessThanTimeout1( void )
     xSocket.u.xTCP.usTimeout = 1008;
 
     xTaskGetTickCount_ExpectAndReturn( 0 );
+
+    vSocketCloseNextTime_Expect( NULL );
 
     listGET_HEAD_ENTRY_ExpectAndReturn( &xBoundTCPSocketsList, &xLocalListItem );
 
@@ -2503,6 +2513,8 @@ void test_xTCPTimerCheck_EventBitsNonZeroWontSleep( void )
 
     xTaskGetTickCount_ExpectAndReturn( 0 );
 
+    vSocketCloseNextTime_Expect( NULL );
+
     listGET_HEAD_ENTRY_ExpectAndReturn( &xBoundTCPSocketsList, &xLocalListItem );
 
     listGET_LIST_ITEM_OWNER_ExpectAndReturn( &xLocalListItem, &xTimeOutZeroSocket );
@@ -2536,6 +2548,8 @@ void test_xTCPTimerCheck_EventBitsNonZeroWillSleep( void )
     xSocket.xEventBits = 12;
 
     xTaskGetTickCount_ExpectAndReturn( 0 );
+
+    vSocketCloseNextTime_Expect( NULL );
 
     listGET_HEAD_ENTRY_ExpectAndReturn( &xBoundTCPSocketsList, &xLocalListItem );
 
