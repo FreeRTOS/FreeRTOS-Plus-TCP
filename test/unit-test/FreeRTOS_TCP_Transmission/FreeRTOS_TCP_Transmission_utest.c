@@ -2653,3 +2653,200 @@ void test_prvTCPSendReset( void )
     TEST_ASSERT_EQUAL( tcpTCP_FLAG_ACK | tcpTCP_FLAG_RST, pxTCPPacket->xTCPHeader.ucTCPFlags );
     TEST_ASSERT_EQUAL( 0x50, pxTCPPacket->xTCPHeader.ucTCPOffset );
 }
+
+/* ==================== Option space guards (IPv6 short-frame overflow) ==================== */
+
+/* Fixed-size network buffers always hold a full MTU: the check must pass even
+ * when xDataLength is short. */
+void test_xTCPBufferHasOptionSpace_FixedSize( void )
+{
+    pxNetworkBuffer = &xNetworkBuffer;
+    pxNetworkBuffer->pucEthernetBuffer = ucEthernetBuffer;
+    pxNetworkBuffer->xDataLength = 74;
+    xBufferAllocFixedSize = pdTRUE;
+
+    TEST_ASSERT_EQUAL( pdTRUE, xTCPBufferHasOptionSpace( pxNetworkBuffer, 12 ) );
+}
+
+/* A 74-byte IPv6 SYN has no room for the 12 bytes of SYN-ACK options. */
+void test_xTCPBufferHasOptionSpace_IPv6_Short( void )
+{
+    pxNetworkBuffer = &xNetworkBuffer;
+    pxNetworkBuffer->pucEthernetBuffer = ucEthernetBuffer;
+    pxNetworkBuffer->xDataLength = ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv6_HEADER + ipSIZE_OF_TCP_HEADER;
+    xBufferAllocFixedSize = pdFALSE;
+
+    uxIPHeaderSizePacket_IgnoreAndReturn( ipSIZE_OF_IPv6_HEADER );
+
+    TEST_ASSERT_EQUAL( pdFALSE, xTCPBufferHasOptionSpace( pxNetworkBuffer, 12 ) );
+}
+
+/* Exactly enough room. */
+void test_xTCPBufferHasOptionSpace_IPv6_Exact( void )
+{
+    pxNetworkBuffer = &xNetworkBuffer;
+    pxNetworkBuffer->pucEthernetBuffer = ucEthernetBuffer;
+    pxNetworkBuffer->xDataLength = ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv6_HEADER + ipSIZE_OF_TCP_HEADER + 12U;
+    xBufferAllocFixedSize = pdFALSE;
+
+    uxIPHeaderSizePacket_IgnoreAndReturn( ipSIZE_OF_IPv6_HEADER );
+
+    TEST_ASSERT_EQUAL( pdTRUE, xTCPBufferHasOptionSpace( pxNetworkBuffer, 12 ) );
+}
+
+/* Sufficient buffer: returned as is, no allocation. */
+void test_prvTCPReserveOptionSpace_Sufficient( void )
+{
+    NetworkBufferDescriptor_t * pReturn;
+
+    pxSocket = &xSocket;
+    pxNetworkBuffer = &xNetworkBuffer;
+    pxNetworkBuffer->pucEthernetBuffer = ucEthernetBuffer;
+    pxNetworkBuffer->xDataLength = 200;
+    xBufferAllocFixedSize = pdFALSE;
+
+    uxIPHeaderSizePacket_IgnoreAndReturn( ipSIZE_OF_IPv6_HEADER );
+
+    pReturn = prvTCPReserveOptionSpace( pxSocket, pxNetworkBuffer, 12 );
+
+    TEST_ASSERT_EQUAL_PTR( pxNetworkBuffer, pReturn );
+    TEST_ASSERT_EQUAL( 200, pReturn->xDataLength );
+}
+
+/* Short buffer: a bigger one is obtained, and the old one released. */
+void test_prvTCPReserveOptionSpace_Short_Resized( void )
+{
+    NetworkBufferDescriptor_t * pReturn;
+    NetworkBufferDescriptor_t xNewNetworkBuffer;
+    static uint8_t ucNewBuffer[ ipconfigNETWORK_MTU ];
+
+    pxSocket = &xSocket;
+    pxNetworkBuffer = &xNetworkBuffer;
+    pxNetworkBuffer->pucEthernetBuffer = ucEthernetBuffer;
+    pxNetworkBuffer->xDataLength = ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv6_HEADER + ipSIZE_OF_TCP_HEADER;
+    xNewNetworkBuffer.pucEthernetBuffer = ucNewBuffer;
+    xBufferAllocFixedSize = pdFALSE;
+
+    uxIPHeaderSizePacket_IgnoreAndReturn( ipSIZE_OF_IPv6_HEADER );
+    uxIPHeaderSizeSocket_IgnoreAndReturn( ipSIZE_OF_IPv6_HEADER );
+    pxGetNetworkBufferWithDescriptor_ExpectAnyArgsAndReturn( &xNewNetworkBuffer );
+    vReleaseNetworkBufferAndDescriptor_Expect( pxNetworkBuffer );
+
+    pReturn = prvTCPReserveOptionSpace( pxSocket, pxNetworkBuffer, 12 );
+
+    TEST_ASSERT_EQUAL_PTR( &xNewNetworkBuffer, pReturn );
+    TEST_ASSERT_GREATER_OR_EQUAL( ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv6_HEADER + ipSIZE_OF_TCP_HEADER + 12U, pReturn->xDataLength );
+}
+
+/* Short buffer and no buffer available: NULL, old buffer not released. */
+void test_prvTCPReserveOptionSpace_Short_NoMemory( void )
+{
+    NetworkBufferDescriptor_t * pReturn;
+
+    pxSocket = &xSocket;
+    pxNetworkBuffer = &xNetworkBuffer;
+    pxNetworkBuffer->pucEthernetBuffer = ucEthernetBuffer;
+    pxNetworkBuffer->xDataLength = ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv6_HEADER + ipSIZE_OF_TCP_HEADER;
+    xBufferAllocFixedSize = pdFALSE;
+
+    uxIPHeaderSizePacket_IgnoreAndReturn( ipSIZE_OF_IPv6_HEADER );
+    uxIPHeaderSizeSocket_IgnoreAndReturn( ipSIZE_OF_IPv6_HEADER );
+    pxGetNetworkBufferWithDescriptor_ExpectAnyArgsAndReturn( NULL );
+
+    pReturn = prvTCPReserveOptionSpace( pxSocket, pxNetworkBuffer, 12 );
+
+    TEST_ASSERT_NULL( pReturn );
+}
+
+/* SACK option and a short buffer: no bytes written past the frame, no option sent. */
+void test_prvSetOptions_SACK_ShortBuffer( void )
+{
+    UBaseType_t uxOptionLength;
+    size_t uxFrameLength = ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv6_HEADER + ipSIZE_OF_TCP_HEADER + 1U;
+    size_t uxIndex;
+
+    pxSocket = &xSocket;
+    pxNetworkBuffer = &xNetworkBuffer;
+    pxNetworkBuffer->pucEthernetBuffer = ucEthernetBuffer;
+    pxNetworkBuffer->xDataLength = uxFrameLength;
+    xBufferAllocFixedSize = pdFALSE;
+    ProtocolHeaders_t * pxProtocolHeader = ( ( ProtocolHeaders_t * ) &( pxNetworkBuffer->pucEthernetBuffer[ ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv6_HEADER ] ) );
+    TCPHeader_t * pxTCPHeader = &pxProtocolHeader->xTCPHeader;
+    TCPWindow_t * pxTCPWindow = &pxSocket->u.xTCP.xTCPWindow;
+
+    memset( ucEthernetBuffer, 0xEE, sizeof( ucEthernetBuffer ) );
+    pxTCPHeader->ucTCPOffset = 0x50;
+    pxSocket->u.xTCP.eTCPState = eESTABLISHED;
+    pxSocket->u.xTCP.bits.bMssChange = pdFALSE;
+    pxTCPWindow->ucOptionLength = 12;
+    pxTCPWindow->ulOptionsData[ 0 ] = 0x41424344U;
+    pxTCPWindow->ulOptionsData[ 1 ] = 0x41424344U;
+    pxTCPWindow->ulOptionsData[ 2 ] = 0x41424344U;
+
+    uxIPHeaderSizePacket_IgnoreAndReturn( ipSIZE_OF_IPv6_HEADER );
+
+    uxOptionLength = prvSetOptions( pxSocket, pxNetworkBuffer );
+
+    TEST_ASSERT_EQUAL( 0, uxOptionLength );
+    TEST_ASSERT_EQUAL( 0x50, pxTCPHeader->ucTCPOffset );
+
+    for( uxIndex = uxFrameLength - 1U; uxIndex < uxFrameLength + 12U; uxIndex++ )
+    {
+        TEST_ASSERT_EQUAL_HEX8( 0xEE, ucEthernetBuffer[ uxIndex ] );
+    }
+}
+
+/* SACK option and enough room: option is still sent. */
+void test_prvSetOptions_SACK_SufficientBuffer( void )
+{
+    UBaseType_t uxOptionLength;
+
+    pxSocket = &xSocket;
+    pxNetworkBuffer = &xNetworkBuffer;
+    pxNetworkBuffer->pucEthernetBuffer = ucEthernetBuffer;
+    pxNetworkBuffer->xDataLength = ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv6_HEADER + ipSIZE_OF_TCP_HEADER + 12U;
+    xBufferAllocFixedSize = pdFALSE;
+    ProtocolHeaders_t * pxProtocolHeader = ( ( ProtocolHeaders_t * ) &( pxNetworkBuffer->pucEthernetBuffer[ ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv6_HEADER ] ) );
+    TCPHeader_t * pxTCPHeader = &pxProtocolHeader->xTCPHeader;
+    TCPWindow_t * pxTCPWindow = &pxSocket->u.xTCP.xTCPWindow;
+
+    pxTCPHeader->ucTCPOffset = 0x50;
+    pxSocket->u.xTCP.eTCPState = eESTABLISHED;
+    pxSocket->u.xTCP.bits.bMssChange = pdFALSE;
+    pxTCPWindow->ucOptionLength = 12;
+
+    uxIPHeaderSizePacket_IgnoreAndReturn( ipSIZE_OF_IPv6_HEADER );
+
+    uxOptionLength = prvSetOptions( pxSocket, pxNetworkBuffer );
+
+    TEST_ASSERT_EQUAL( 12, uxOptionLength );
+    TEST_ASSERT_EQUAL( 0x80, pxTCPHeader->ucTCPOffset );
+}
+
+/* MSS change and a short buffer: no option written, the change stays pending. */
+void test_prvSetOptions_MSSChange_ShortBuffer( void )
+{
+    UBaseType_t uxOptionLength;
+
+    pxSocket = &xSocket;
+    pxNetworkBuffer = &xNetworkBuffer;
+    pxNetworkBuffer->pucEthernetBuffer = ucEthernetBuffer;
+    pxNetworkBuffer->xDataLength = ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv6_HEADER + ipSIZE_OF_TCP_HEADER;
+    xBufferAllocFixedSize = pdFALSE;
+    ProtocolHeaders_t * pxProtocolHeader = ( ( ProtocolHeaders_t * ) &( pxNetworkBuffer->pucEthernetBuffer[ ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv6_HEADER ] ) );
+    TCPHeader_t * pxTCPHeader = &pxProtocolHeader->xTCPHeader;
+    TCPWindow_t * pxTCPWindow = &pxSocket->u.xTCP.xTCPWindow;
+
+    pxTCPHeader->ucTCPOffset = 0x50;
+    pxSocket->u.xTCP.eTCPState = eESTABLISHED;
+    pxSocket->u.xTCP.bits.bMssChange = pdTRUE_UNSIGNED;
+    pxTCPWindow->ucOptionLength = 0;
+
+    uxIPHeaderSizePacket_IgnoreAndReturn( ipSIZE_OF_IPv6_HEADER );
+
+    uxOptionLength = prvSetOptions( pxSocket, pxNetworkBuffer );
+
+    TEST_ASSERT_EQUAL( 0, uxOptionLength );
+    TEST_ASSERT_EQUAL( 0x50, pxTCPHeader->ucTCPOffset );
+    TEST_ASSERT_EQUAL( pdTRUE_UNSIGNED, pxSocket->u.xTCP.bits.bMssChange );
+}

@@ -685,6 +685,95 @@
 
 
 /**
+ * @brief The number of option bytes that prvSetSynAckOptions() writes.
+ */
+#if ( ipconfigUSE_TCP_WIN != 0 )
+    #define tcpSYN_ACK_OPTIONS_LENGTH    12U /* MSS + NOOP/WSOPT + NOOP/NOOP/SACK_P */
+#else
+    #define tcpSYN_ACK_OPTIONS_LENGTH    4U  /* MSS */
+#endif
+
+/**
+ * @brief Map the TCP header onto the Ethernet buffer of a network buffer.
+ *
+ * @param[in] pxNetworkBuffer The network buffer.
+ *
+ * @return A pointer to the TCP header.
+ */
+    static TCPHeader_t * prvTCPHeaderOfBuffer( const NetworkBufferDescriptor_t * pxNetworkBuffer )
+    {
+        /* MISRA Ref 11.3.1 [Misaligned access] */
+        /* More details at: https://github.com/FreeRTOS/FreeRTOS-Plus-TCP/blob/main/MISRA.md#rule-113 */
+        /* coverity[misra_c_2012_rule_11_3_violation] */
+        ProtocolHeaders_t * pxProtocolHeaders = ( ( ProtocolHeaders_t * )
+                                                  &( pxNetworkBuffer->pucEthernetBuffer[ ipSIZE_OF_ETH_HEADER + uxIPHeaderSizePacket( pxNetworkBuffer ) ] ) );
+
+        return &( pxProtocolHeaders->xTCPHeader );
+    }
+/*-----------------------------------------------------------*/
+
+/**
+ * @brief Get the number of option bytes that prvSetOptions() is going to write.
+ *
+ * @param[in] pxSocket The socket that owns the connection.
+ *
+ * @return The number of option bytes.
+ */
+    static UBaseType_t prvTCPPendingOptionsLength( const FreeRTOS_Socket_t * pxSocket )
+    {
+        UBaseType_t uxLength = 0U;
+
+        #if ( ipconfigUSE_TCP_WIN == 1 )
+            uxLength = ( UBaseType_t ) pxSocket->u.xTCP.xTCPWindow.ucOptionLength;
+        #endif
+
+        if( ( uxLength == 0U ) &&
+            ( pxSocket->u.xTCP.eTCPState >= eESTABLISHED ) &&
+            ( pxSocket->u.xTCP.bits.bMssChange != ipFALSE_BOOL ) )
+        {
+            uxLength = tcpTCP_OPT_MSS_LEN;
+        }
+
+        return uxLength;
+    }
+/*-----------------------------------------------------------*/
+
+/**
+ * @brief Make sure the reply buffer can hold 'uxOptionsLength' option bytes.
+ *
+ * @param[in] pxSocket The socket that owns the connection.
+ * @param[in,out] ppxNetworkBuffer The network buffer, may be replaced.
+ * @param[in] uxOptionsLength The number of option bytes that will be written.
+ *
+ * @return pdTRUE when the buffer is large enough.
+ */
+    static BaseType_t prvTCPReserveReplyOptionSpace( const FreeRTOS_Socket_t * pxSocket,
+                                                     NetworkBufferDescriptor_t ** ppxNetworkBuffer,
+                                                     UBaseType_t uxOptionsLength )
+    {
+        BaseType_t xReturn = pdTRUE;
+        NetworkBufferDescriptor_t * pxNewBuffer;
+
+        if( uxOptionsLength != 0U )
+        {
+            pxNewBuffer = prvTCPReserveOptionSpace( pxSocket, *ppxNetworkBuffer, uxOptionsLength );
+
+            if( pxNewBuffer == NULL )
+            {
+                FreeRTOS_debug_printf( ( "prvTCPHandleState: no buffer for %u option bytes\n", ( unsigned ) uxOptionsLength ) );
+                xReturn = pdFALSE;
+            }
+            else
+            {
+                *ppxNetworkBuffer = pxNewBuffer;
+            }
+        }
+
+        return xReturn;
+    }
+/*-----------------------------------------------------------*/
+
+/**
  * @brief Check incoming packets for valid data and handle the state of the
  *        TCP connection and respond according to the situation.
  *
@@ -766,9 +855,19 @@
         {
             xSendLength = -1;
         }
+        else if( prvTCPReserveReplyOptionSpace( pxSocket, ppxNetworkBuffer, prvTCPPendingOptionsLength( pxSocket ) ) == pdFALSE )
+        {
+            /* The received buffer is too small to hold the options of the reply
+             * and no bigger buffer is available.  Drop the packet, the peer will
+             * retransmit. */
+            xSendLength = -1;
+        }
         else
         {
             eIPTCPState_t eState;
+
+            /* The buffer may have been replaced, map the TCP header again. */
+            pxTCPHeader = prvTCPHeaderOfBuffer( *ppxNetworkBuffer );
 
             uxOptionsLength = prvSetOptions( pxSocket, *ppxNetworkBuffer );
 
@@ -821,7 +920,17 @@
                     /* A new socket has been created, reply with a SYN+ACK.
                      * Acknowledge with seq+1 because the SYN is seen as pseudo data
                      * with len = 1. */
+                    /* prvSetSynAckOptions() does not check the buffer length. */
+                    if( prvTCPReserveReplyOptionSpace( pxSocket, ppxNetworkBuffer, tcpSYN_ACK_OPTIONS_LENGTH ) == pdFALSE )
+                    {
+                        xSendLength = -1;
+                        break;
+                    }
+
+                    pxTCPHeader = prvTCPHeaderOfBuffer( *ppxNetworkBuffer );
+
                     uxOptionsLength = prvSetSynAckOptions( pxSocket, pxTCPHeader );
+                    configASSERT( uxOptionsLength <= tcpSYN_ACK_OPTIONS_LENGTH );
                     pxTCPHeader->ucTCPFlags = ( uint8_t ) tcpTCP_FLAG_SYN | ( uint8_t ) tcpTCP_FLAG_ACK;
 
                     uxIntermediateResult = uxIPHeaderSizeSocket( pxSocket ) + ipSIZE_OF_TCP_HEADER + uxOptionsLength;
@@ -1012,37 +1121,12 @@
         }
         #else
         {
-            /* A reference to the new socket may be stored and the socket is marked
-             * as 'passable'. */
-
             /* When bPassAccept is true, this socket may be returned in a call to
              * accept(). */
             pxNewSocket->u.xTCP.bits.bPassAccept = ipTRUE_BOOL;
-
-            if( pxSocket->u.xTCP.pxPeerSocket == NULL )
-            {
-                pxSocket->u.xTCP.pxPeerSocket = pxNewSocket;
-            }
         }
         #endif /* if ( ipconfigTCP_HANG_PROTECTION == 1 ) */
 
-        pxSocket->u.xTCP.usChildCount++;
-
-        if( pxSocket->u.xTCP.pxPeerSocket == NULL )
-        {
-            pxSocket->u.xTCP.pxPeerSocket = pxNewSocket;
-        }
-
-        FreeRTOS_debug_printf( ( "Gain: Socket %u now has %u / %u child%s me: %p parent: %p peer: %p\n",
-                                 pxSocket->usLocalPort,
-                                 pxSocket->u.xTCP.usChildCount,
-                                 pxSocket->u.xTCP.usBacklog,
-                                 ( pxSocket->u.xTCP.usChildCount == 1U ) ? "" : "ren",
-                                 ( void * ) pxNewSocket,
-                                 ( void * ) pxSocket,
-                                 pxSocket ? ( void * ) pxSocket->u.xTCP.pxPeerSocket : NULL ) );
-
-        /* Now bind the child socket to the same port as the listening socket. */
         if( vSocketBind( pxNewSocket, &xAddress, sizeof( xAddress ), pdTRUE ) != 0 )
         {
             FreeRTOS_debug_printf( ( "TCP: Listen: new socket bind error\n" ) );
@@ -1051,6 +1135,24 @@
         }
         else
         {
+            pxSocket->u.xTCP.usChildCount++;
+
+            /* Store a reference to the child in the listening socket, so that
+             * accept() can find it. */
+            if( pxSocket->u.xTCP.pxPeerSocket == NULL )
+            {
+                pxSocket->u.xTCP.pxPeerSocket = pxNewSocket;
+            }
+
+            FreeRTOS_debug_printf( ( "Gain: Socket %u now has %u / %u child%s me: %p parent: %p peer: %p\n",
+                                     pxSocket->usLocalPort,
+                                     pxSocket->u.xTCP.usChildCount,
+                                     pxSocket->u.xTCP.usBacklog,
+                                     ( pxSocket->u.xTCP.usChildCount == 1U ) ? "" : "ren",
+                                     ( void * ) pxNewSocket,
+                                     ( void * ) pxSocket,
+                                     pxSocket ? ( void * ) pxSocket->u.xTCP.pxPeerSocket : NULL ) );
+
             xResult = pdTRUE;
         }
 

@@ -60,7 +60,13 @@
 /* The obtained network buffer must be large enough to hold a packet that might
  * replace the packet that was requested to be sent. */
 #if ipconfigUSE_TCP == 1
-    #define baMINIMAL_BUFFER_SIZE    sizeof( TCPPacket_t )
+    #if ( ipconfigUSE_IPv6 != 0 )
+/* The IPv6 IP header is 20 bytes larger, so a reply to a short IPv6 TCP packet
+ * needs the larger minimum to leave room for the TCP options. */
+        #define baMINIMAL_BUFFER_SIZE    sizeof( TCPPacket_IPv6_t )
+    #else
+        #define baMINIMAL_BUFFER_SIZE    sizeof( TCPPacket_t )
+    #endif
 #else
     #define baMINIMAL_BUFFER_SIZE    sizeof( ARPPacket_t )
 #endif /* ipconfigUSE_TCP == 1 */
