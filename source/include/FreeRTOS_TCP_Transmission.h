@@ -166,6 +166,21 @@ NetworkBufferDescriptor_t * prvTCPBufferResize( const FreeRTOS_Socket_t * pxSock
                                                 NetworkBufferDescriptor_t * pxNetworkBuffer,
                                                 int32_t lDataLen,
                                                 UBaseType_t uxOptionsLength );
+
+/*
+ * Check if a network buffer has room for the TCP header plus 'uxOptionsLength'
+ * bytes of TCP options.
+ */
+BaseType_t xTCPBufferHasOptionSpace( const NetworkBufferDescriptor_t * pxNetworkBuffer,
+                                     UBaseType_t uxOptionsLength );
+
+/*
+ * Make sure a received network buffer can hold the TCP header plus
+ * 'uxOptionsLength' bytes of TCP options, re-allocating it when necessary.
+ */
+NetworkBufferDescriptor_t * prvTCPReserveOptionSpace( const FreeRTOS_Socket_t * pxSocket,
+                                                      NetworkBufferDescriptor_t * pxNetworkBuffer,
+                                                      UBaseType_t uxOptionsLength );
 /* *INDENT-OFF* */
 #ifdef __cplusplus
     } /* extern "C" */
