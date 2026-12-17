@@ -568,15 +568,10 @@ BaseType_t xProcessReceivedUDPPacket_IPv6( NetworkBufferDescriptor_t * pxNetwork
                 else
             #endif /* ipconfigUSE_MDNS */
 
-            #if ( ipconfigUSE_NBNS == 1 )
-                /* a NetBIOS request, check for the destination port */
-                if( ( usPort == FreeRTOS_htons( ipNBNS_PORT ) ) ||
-                    ( pxUDPPacket_IPv6->xUDPHeader.usSourcePort == FreeRTOS_htons( ipNBNS_PORT ) ) )
-                {
-                    xReturn = ( BaseType_t ) ulNBNSHandlePacket( pxNetworkBuffer );
-                }
-                else
-            #endif /* ipconfigUSE_NBNS */
+            /* NetBIOS name service is IPv4 only: its handler parses the
+             * packet with the IPv4 header layout. NBNS messages received over
+             * IPv6 are therefore not passed to it, and are dropped like
+             * traffic to any other unbound port. */
             {
                 xReturn = pdFAIL;
             }
