@@ -2266,6 +2266,7 @@ void vReturnEthernetFrame( NetworkBufferDescriptor_t * pxNetworkBuffer,
             MACAddress_t xMACAddress;
             eResolutionLookupResult_t eResult;
             uint32_t ulDestinationIPAddress = 0U;
+            NetworkEndPoint_t * pxARPEndPoint = NULL;
         #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
         /* Send! */
@@ -2310,7 +2311,16 @@ void vReturnEthernetFrame( NetworkBufferDescriptor_t * pxNetworkBuffer,
 
                         /* Try to find a MAC address corresponding to the destination IP
                          * address. */
-                        eResult = eARPGetCacheEntry( &ulDestinationIPAddress, &xMACAddress, &( pxNetworkBuffer->pxEndPoint ) );
+                        eResult = eARPGetCacheEntry( &ulDestinationIPAddress, &xMACAddress, &( pxARPEndPoint ) );
+
+                        /* eARPGetCacheEntry() clears its end-point output when the lookup fails,
+                         * e.g. for an off-subnet address when no gateway is configured. Only
+                         * replace the buffer's end-point when the lookup returned one, so that
+                         * it is never NULL when it is used below. */
+                        if( pxARPEndPoint != NULL )
+                        {
+                            pxNetworkBuffer->pxEndPoint = pxARPEndPoint;
+                        }
 
                         if( eResult == eResolutionCacheHit )
                         {
@@ -2369,6 +2379,20 @@ void vReturnEthernetFrame( NetworkBufferDescriptor_t * pxNetworkBuffer,
             {
                 /* This should never reach or the packet is gone. */
                 configASSERT( pdFALSE );
+            }
+        }
+        else
+        {
+            /* No end-point could be found for the destination address, so the frame
+             * can not be sent. */
+            FreeRTOS_printf( ( "vReturnEthernetFrame: IP-address %xip not resolved. Owning %d\n",
+                               ( unsigned ) pxIPPacket->xIPHeader.ulDestinationIPAddress,
+                               ( xReleaseAfterSend != pdFALSE ) ? 1 : 0 ) );
+
+            if( xReleaseAfterSend != pdFALSE )
+            {
+                /* Failed to send the message, so release the network buffer. */
+                vReleaseNetworkBufferAndDescriptor( pxNetworkBuffer );
             }
         }
     }
