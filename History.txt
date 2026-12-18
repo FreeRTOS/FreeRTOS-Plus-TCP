@@ -24,7 +24,8 @@ Changes between FreeRTOS-plus-TCP V4.4.3 and V4.4.2 released December 18, 2026:
 	+ Flush a deferred socket close before the TCP timer walk (#1405).
 	  xTCPTimerCheck() now closes a deferred socket before it walks
 	  xBoundTCPSocketsList, so a pending close cannot modify that list while
-	  the walk is in progress.
+	  the walk is in progress. We thank Dickson Wu of SEAL & CertiK for
+	  reporting this issue.
 	+ Keep the buffer end-point when the ARP lookup fails (#1413).
 	  vReturnEthernetFrame() no longer passes the network buffer's own
 	  end-point to eARPGetCacheEntry(), which clears it when the lookup fails,
