@@ -1,7 +1,26 @@
 Documentation and download available at https://www.FreeRTOS.org/
 
-Changes to be included in an upcoming release:
-    + Fix child socket cleanup (#1372)
+Changes between FreeRTOS-plus-TCP V4.4.3 and V4.4.2 released December 18, 2026:
+	+ Check buffer capacity before writing TCP reply options (#1404).
+	  prvTCPHandleState() builds replies in place over the received network
+	  buffer and no longer assumes that buffer can hold the TCP options. The
+	  buffer is grown when it is too small, and the packet is dropped when no
+	  larger buffer is available. prvSetOptions() omits SACK and MSS options
+	  that do not fit. baMINIMAL_BUFFER_SIZE in BufferAllocation_2.c now
+	  includes the IPv6 TCP packet size when IPv6 is enabled, in the common
+	  copy and in the pic32mzef copy, so applications with a custom
+	  allocator should apply the same floor.
+	+ Do not pass NBNS messages received over IPv6 to the NBNS handler
+	  (#1406). NetBIOS name service is IPv4 only. xProcessReceivedUDPPacket_IPv6()
+	  now drops such frames like traffic to any other unbound port, and
+	  ulNBNSHandlePacket() ignores frames that are not IPv4.
+	+ Flush a deferred socket close before the TCP timer walk (#1405).
+	  xTCPTimerCheck() now calls vSocketCloseNextTime( NULL ) before it walks
+	  xBoundTCPSocketsList, so a pending close can no longer modify the list
+	  while the walk is in progress.
+	+ Fix child socket cleanup (#1372). When prvTCPCreateWindow() fails on the
+	  IPv4 or IPv6 listen path, the listening socket's pxPeerSocket reference
+	  to the new child socket is now cleared before the child is closed.
 	  We thank Ghaith Abdulreda for their suggestion.
 
 Changes between FreeRTOS-plus-TCP V4.4.2 and V4.4.1 released October 16, 2026:
