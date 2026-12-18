@@ -31,7 +31,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">FreeRTOS-Plus-TCP<span id="projectnumber">&#160;V4.4.2</span>
+   <div id="projectname">FreeRTOS-Plus-TCP<span id="projectnumber">&#160;V4.4.3</span>
    </div>
    <div id="projectbrief">FreeRTOS TCP/IP library</div>
   </td>
@@ -98,6 +98,7 @@ $(document).ready(function(){initNavTree('_free_r_t_o_s___t_c_p___state___handli
 
 <div class="header">
   <div class="summary">
+<a href="#define-members">Macros</a> &#124;
 <a href="#func-members">Functions</a>  </div>
   <div class="headertitle"><div class="title">FreeRTOS_TCP_State_Handling.c File Reference</div></div>
 </div><!--header-->
@@ -123,6 +124,13 @@ $(document).ready(function(){initNavTree('_free_r_t_o_s___t_c_p___state___handli
 <code>#include &quot;FreeRTOS_TCP_State_Handling.h&quot;</code><br />
 <code>#include &quot;FreeRTOS_TCP_Utils.h&quot;</code><br />
 </div><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="define-members" name="define-members"></a>
+Macros</h2></td></tr>
+<tr class="memitem:a3dc93adf1ffba4e03584b00038cb8adb"><td class="memItemLeft" align="right" valign="top"><a id="a3dc93adf1ffba4e03584b00038cb8adb" name="a3dc93adf1ffba4e03584b00038cb8adb"></a>
+#define&#160;</td><td class="memItemRight" valign="bottom"><b>tcpSYN_ACK_OPTIONS_LENGTH</b>&#160;&#160;&#160;12U /* MSS + NOOP/WSOPT + NOOP/NOOP/SACK_P */</td></tr>
+<tr class="memdesc:a3dc93adf1ffba4e03584b00038cb8adb"><td class="mdescLeft">&#160;</td><td class="mdescRight">The number of option bytes that <a class="el" href="_free_r_t_o_s___t_c_p___transmission_8c.html#a0afda6d47aedbb3e2b57bf62cc7a96fc" title="When opening a TCP connection, while SYN&#39;s are being sent, the parties may communicate what MSS (Maxi...">prvSetSynAckOptions()</a> writes. <br /></td></tr>
+<tr class="separator:a3dc93adf1ffba4e03584b00038cb8adb"><td class="memSeparator" colspan="2">&#160;</td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
 <tr class="memitem:aed19306eb74e28863615dd7be8e2e1a7"><td class="memItemLeft" align="right" valign="top">static BaseType_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="_free_r_t_o_s___t_c_p___state___handling_8c.html#aed19306eb74e28863615dd7be8e2e1a7">prvTCPHandleFin</a> (FreeRTOS_Socket_t *pxSocket, const NetworkBufferDescriptor_t *pxNetworkBuffer)</td></tr>
@@ -137,6 +145,15 @@ Functions</h2></td></tr>
 <tr class="memitem:aafd1394d32f3af98d7926aad2039eb0a"><td class="memItemLeft" align="right" valign="top">BaseType_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="_free_r_t_o_s___t_c_p___state___handling_8c.html#aafd1394d32f3af98d7926aad2039eb0a">prvTCPSocketIsActive</a> (eIPTCPState_t eStatus)</td></tr>
 <tr class="memdesc:aafd1394d32f3af98d7926aad2039eb0a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check whether the socket is active or not.  <br /></td></tr>
 <tr class="separator:aafd1394d32f3af98d7926aad2039eb0a"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a88a5406b573eb46115a47a1294bffcae"><td class="memItemLeft" align="right" valign="top">static TCPHeader_t *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="_free_r_t_o_s___t_c_p___state___handling_8c.html#a88a5406b573eb46115a47a1294bffcae">prvTCPHeaderOfBuffer</a> (const NetworkBufferDescriptor_t *pxNetworkBuffer)</td></tr>
+<tr class="memdesc:a88a5406b573eb46115a47a1294bffcae"><td class="mdescLeft">&#160;</td><td class="mdescRight">Map the TCP header onto the Ethernet buffer of a network buffer.  <br /></td></tr>
+<tr class="separator:a88a5406b573eb46115a47a1294bffcae"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:acb303391e61026dcd91823ca83d8f263"><td class="memItemLeft" align="right" valign="top">static UBaseType_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="_free_r_t_o_s___t_c_p___state___handling_8c.html#acb303391e61026dcd91823ca83d8f263">prvTCPPendingOptionsLength</a> (const FreeRTOS_Socket_t *pxSocket)</td></tr>
+<tr class="memdesc:acb303391e61026dcd91823ca83d8f263"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the number of option bytes that <a class="el" href="_free_r_t_o_s___t_c_p___transmission_8c.html#ab577a58c3cb609f3951777845581c06c" title="Set the TCP options (if any) for the outgoing packet.">prvSetOptions()</a> is going to write.  <br /></td></tr>
+<tr class="separator:acb303391e61026dcd91823ca83d8f263"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a63629c2fc8aed807ce549d371aad33d6"><td class="memItemLeft" align="right" valign="top">static BaseType_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="_free_r_t_o_s___t_c_p___state___handling_8c.html#a63629c2fc8aed807ce549d371aad33d6">prvTCPReserveReplyOptionSpace</a> (const FreeRTOS_Socket_t *pxSocket, NetworkBufferDescriptor_t **ppxNetworkBuffer, UBaseType_t uxOptionsLength)</td></tr>
+<tr class="memdesc:a63629c2fc8aed807ce549d371aad33d6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Make sure the reply buffer can hold 'uxOptionsLength' option bytes.  <br /></td></tr>
+<tr class="separator:a63629c2fc8aed807ce549d371aad33d6"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ab9bdd210a90bd874dfbac809478edc93"><td class="memItemLeft" align="right" valign="top">BaseType_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="_free_r_t_o_s___t_c_p___state___handling_8c.html#ab9bdd210a90bd874dfbac809478edc93">prvTCPHandleState</a> (FreeRTOS_Socket_t *pxSocket, NetworkBufferDescriptor_t **ppxNetworkBuffer)</td></tr>
 <tr class="memdesc:ab9bdd210a90bd874dfbac809478edc93"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check incoming packets for valid data and handle the state of the TCP connection and respond according to the situation.  <br /></td></tr>
 <tr class="separator:ab9bdd210a90bd874dfbac809478edc93"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -341,6 +358,129 @@ Functions</h2></td></tr>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>pdTRUE if the socket must be checked. Non-active sockets are waiting for user action, either connect() or close(). </dd></dl>
+
+</div>
+</div>
+<a id="a88a5406b573eb46115a47a1294bffcae" name="a88a5406b573eb46115a47a1294bffcae"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a88a5406b573eb46115a47a1294bffcae">&#9670;&#160;</a></span>prvTCPHeaderOfBuffer()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">static TCPHeader_t * prvTCPHeaderOfBuffer </td>
+          <td>(</td>
+          <td class="paramtype">const NetworkBufferDescriptor_t *&#160;</td>
+          <td class="paramname"><em>pxNetworkBuffer</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Map the TCP header onto the Ethernet buffer of a network buffer. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">pxNetworkBuffer</td><td>The network buffer.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>A pointer to the TCP header. </dd></dl>
+
+</div>
+</div>
+<a id="acb303391e61026dcd91823ca83d8f263" name="acb303391e61026dcd91823ca83d8f263"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acb303391e61026dcd91823ca83d8f263">&#9670;&#160;</a></span>prvTCPPendingOptionsLength()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">static UBaseType_t prvTCPPendingOptionsLength </td>
+          <td>(</td>
+          <td class="paramtype">const FreeRTOS_Socket_t *&#160;</td>
+          <td class="paramname"><em>pxSocket</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Get the number of option bytes that <a class="el" href="_free_r_t_o_s___t_c_p___transmission_8c.html#ab577a58c3cb609f3951777845581c06c" title="Set the TCP options (if any) for the outgoing packet.">prvSetOptions()</a> is going to write. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">pxSocket</td><td>The socket that owns the connection.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The number of option bytes. </dd></dl>
+
+</div>
+</div>
+<a id="a63629c2fc8aed807ce549d371aad33d6" name="a63629c2fc8aed807ce549d371aad33d6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a63629c2fc8aed807ce549d371aad33d6">&#9670;&#160;</a></span>prvTCPReserveReplyOptionSpace()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">static BaseType_t prvTCPReserveReplyOptionSpace </td>
+          <td>(</td>
+          <td class="paramtype">const FreeRTOS_Socket_t *&#160;</td>
+          <td class="paramname"><em>pxSocket</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">NetworkBufferDescriptor_t **&#160;</td>
+          <td class="paramname"><em>ppxNetworkBuffer</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">UBaseType_t&#160;</td>
+          <td class="paramname"><em>uxOptionsLength</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Make sure the reply buffer can hold 'uxOptionsLength' option bytes. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">pxSocket</td><td>The socket that owns the connection. </td></tr>
+    <tr><td class="paramdir">[in,out]</td><td class="paramname">ppxNetworkBuffer</td><td>The network buffer, may be replaced. </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">uxOptionsLength</td><td>The number of option bytes that will be written.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>pdTRUE when the buffer is large enough. </dd></dl>
 
 </div>
 </div>

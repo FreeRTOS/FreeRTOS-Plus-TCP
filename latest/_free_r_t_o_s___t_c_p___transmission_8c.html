@@ -31,7 +31,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">FreeRTOS-Plus-TCP<span id="projectnumber">&#160;V4.4.2</span>
+   <div id="projectname">FreeRTOS-Plus-TCP<span id="projectnumber">&#160;V4.4.3</span>
    </div>
    <div id="projectbrief">FreeRTOS TCP/IP library</div>
   </td>
@@ -158,6 +158,12 @@ Functions</h2></td></tr>
 <tr class="memitem:aa090f2ad2506d8e3336fc6f63278feb5"><td class="memItemLeft" align="right" valign="top">NetworkBufferDescriptor_t *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="_free_r_t_o_s___t_c_p___transmission_8c.html#aa090f2ad2506d8e3336fc6f63278feb5">prvTCPBufferResize</a> (const FreeRTOS_Socket_t *pxSocket, NetworkBufferDescriptor_t *pxNetworkBuffer, int32_t lDataLen, UBaseType_t uxOptionsLength)</td></tr>
 <tr class="memdesc:aa090f2ad2506d8e3336fc6f63278feb5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check if the size of a network buffer is big enough to hold the outgoing message. Allocate a new bigger network buffer when necessary.  <br /></td></tr>
 <tr class="separator:aa090f2ad2506d8e3336fc6f63278feb5"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a945a3f1724841d83ac82d8a438c67472"><td class="memItemLeft" align="right" valign="top">BaseType_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="_free_r_t_o_s___t_c_p___transmission_8c.html#a945a3f1724841d83ac82d8a438c67472">xTCPBufferHasOptionSpace</a> (const NetworkBufferDescriptor_t *pxNetworkBuffer, UBaseType_t uxOptionsLength)</td></tr>
+<tr class="memdesc:a945a3f1724841d83ac82d8a438c67472"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check whether a network buffer has room for the TCP header plus 'uxOptionsLength' bytes of options.  <br /></td></tr>
+<tr class="separator:a945a3f1724841d83ac82d8a438c67472"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a0d5620865eb141bcf0f3d1b60b0abf12"><td class="memItemLeft" align="right" valign="top">NetworkBufferDescriptor_t *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="_free_r_t_o_s___t_c_p___transmission_8c.html#a0d5620865eb141bcf0f3d1b60b0abf12">prvTCPReserveOptionSpace</a> (const FreeRTOS_Socket_t *pxSocket, NetworkBufferDescriptor_t *pxNetworkBuffer, UBaseType_t uxOptionsLength)</td></tr>
+<tr class="memdesc:a0d5620865eb141bcf0f3d1b60b0abf12"><td class="mdescLeft">&#160;</td><td class="mdescRight">Make sure the reply buffer can hold the TCP header plus 'uxOptionsLength' bytes of options, resizing it when necessary.  <br /></td></tr>
+<tr class="separator:a0d5620865eb141bcf0f3d1b60b0abf12"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a4b27f066e7154969436da6382b624baa"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="_free_r_t_o_s___t_c_p___transmission_8c.html#a4b27f066e7154969436da6382b624baa">prvTCPReturn_SetEndPoint</a> (const FreeRTOS_Socket_t *pxSocket, NetworkBufferDescriptor_t *pxNetworkBuffer, size_t uxIPHeaderSize)</td></tr>
 <tr class="memdesc:a4b27f066e7154969436da6382b624baa"><td class="mdescLeft">&#160;</td><td class="mdescRight">Called by <a class="el" href="_free_r_t_o_s___t_c_p___transmission_8c.html#a32cb0d2de80d881f555d3191973ccd69" title="Return (or send) a packet to the peer. The data is stored in pxBuffer, which may either point to a re...">prvTCPReturnPacket()</a>, this function makes sure that the network buffer has 'pxEndPoint' set properly.  <br /></td></tr>
 <tr class="separator:a4b27f066e7154969436da6382b624baa"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -621,6 +627,90 @@ Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>If the resizing is successful: The new buffer with the size being asked for with old data copied in it. Else, NULL.</dd></dl>
 <dl class="section note"><dt>Note</dt><dd>The old network buffer will be released if the resizing is successful and cannot be used any longer. </dd></dl>
+
+</div>
+</div>
+<a id="a945a3f1724841d83ac82d8a438c67472" name="a945a3f1724841d83ac82d8a438c67472"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a945a3f1724841d83ac82d8a438c67472">&#9670;&#160;</a></span>xTCPBufferHasOptionSpace()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">BaseType_t xTCPBufferHasOptionSpace </td>
+          <td>(</td>
+          <td class="paramtype">const NetworkBufferDescriptor_t *&#160;</td>
+          <td class="paramname"><em>pxNetworkBuffer</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">UBaseType_t&#160;</td>
+          <td class="paramname"><em>uxOptionsLength</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Check whether a network buffer has room for the TCP header plus 'uxOptionsLength' bytes of options. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">pxNetworkBuffer</td><td>The network buffer that will be used for the reply. </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">uxOptionsLength</td><td>The number of option bytes that will be written.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>pdTRUE when the options fit, otherwise pdFALSE.</dd></dl>
+<dl class="section note"><dt>Note</dt><dd>Checked against 'xDataLength' because the descriptor does not expose the allocated capacity. Fixed-size buffers are at least MTU sized, asserted in BufferAllocation_1.c, so they always have room. </dd></dl>
+
+</div>
+</div>
+<a id="a0d5620865eb141bcf0f3d1b60b0abf12" name="a0d5620865eb141bcf0f3d1b60b0abf12"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0d5620865eb141bcf0f3d1b60b0abf12">&#9670;&#160;</a></span>prvTCPReserveOptionSpace()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">NetworkBufferDescriptor_t * prvTCPReserveOptionSpace </td>
+          <td>(</td>
+          <td class="paramtype">const FreeRTOS_Socket_t *&#160;</td>
+          <td class="paramname"><em>pxSocket</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">NetworkBufferDescriptor_t *&#160;</td>
+          <td class="paramname"><em>pxNetworkBuffer</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">UBaseType_t&#160;</td>
+          <td class="paramname"><em>uxOptionsLength</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Make sure the reply buffer can hold the TCP header plus 'uxOptionsLength' bytes of options, resizing it when necessary. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">pxSocket</td><td>The socket that owns the connection. </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">pxNetworkBuffer</td><td>The network buffer to be checked. </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">uxOptionsLength</td><td>The number of option bytes that will be written.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The buffer to use, which may be a copy, in which case 'pxNetworkBuffer' has been released. NULL on allocation failure, leaving 'pxNetworkBuffer' valid and owned by the caller. </dd></dl>
 
 </div>
 </div>
