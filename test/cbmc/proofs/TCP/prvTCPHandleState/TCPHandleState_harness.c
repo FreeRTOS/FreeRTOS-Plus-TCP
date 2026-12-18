@@ -198,6 +198,18 @@ size_t uxStreamBufferGetSpace( const StreamBuffer_t * const pxBuffer )
     return nondet_sizet();
 }
 
+/* prvTCPReserveOptionSpace is proven separately. It returns either the buffer
+ * it was given, or NULL when no buffer is available. */
+NetworkBufferDescriptor_t * prvTCPReserveOptionSpace( const FreeRTOS_Socket_t * pxSocket,
+                                                      NetworkBufferDescriptor_t * pxNetworkBuffer,
+                                                      UBaseType_t uxOptionsLength )
+{
+    __CPROVER_assert( pxSocket != NULL, "pxSocket cannot be NULL" );
+    __CPROVER_assert( pxNetworkBuffer != NULL, "pxNetworkBuffer cannot be NULL" );
+
+    return nondet_bool() ? pxNetworkBuffer : NULL;
+}
+
 /* Mock all transmission APIs. */
 UBaseType_t prvSetOptions( FreeRTOS_Socket_t * pxSocket,
                            const NetworkBufferDescriptor_t * pxNetworkBuffer )
@@ -214,7 +226,13 @@ UBaseType_t prvSetSynAckOptions( FreeRTOS_Socket_t * pxSocket,
     __CPROVER_assert( pxSocket != NULL, "pxSocket cannot be NULL" );
     __CPROVER_assert( pxTCPHeader != NULL, "pxTCPHeader cannot be NULL" );
 
-    return nondet_ubasetype();
+    UBaseType_t uxLength = nondet_ubasetype();
+
+    /* The real function writes at most the MSS, window scale and SACK
+     * permitted options, which is 12 bytes, in whole 32-bit words. */
+    __CPROVER_assume( ( uxLength <= 12U ) && ( ( uxLength % 4U ) == 0U ) );
+
+    return uxLength;
 }
 
 void prvTCPAddTxData( FreeRTOS_Socket_t * pxSocket )
