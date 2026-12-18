@@ -1298,6 +1298,7 @@ void test_vDHCPProcess_eLeasedAddress_CorrectState_ValidBytesInMessage( void )
     pxEndPoint->xDHCPData.eDHCPState = eLeasedAddress;
     pxEndPoint->xDHCPData.eExpectedState = eLeasedAddress;
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
 
     /* Make sure that the local IP address is uninitialised. */
     pxEndPoint->ipv4_settings.ulIPAddress = 0;
@@ -1343,6 +1344,7 @@ void test_vDHCPProcess_eLeasedAddress_InCorrectState_Loop( void )
     pxEndPoint->xDHCPData.eDHCPState = eLeasedAddress;
     pxEndPoint->xDHCPData.eExpectedState = eLeasedAddress;
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
 
     /* Make sure that the local IP address is uninitialised. */
     pxEndPoint->ipv4_settings.ulIPAddress = 0;
@@ -1383,6 +1385,7 @@ void test_vDHCPProcess_eLeasedAddress_CorrectState_ValidBytesInMessage_Transacti
     pxEndPoint->xDHCPData.eExpectedState = eLeasedAddress;
     /* make sure the transaction ID does not match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEE;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
 
     /* Make sure that the local IP address is uninitialised. */
     pxEndPoint->ipv4_settings.ulIPAddress = 0;
@@ -1424,6 +1427,7 @@ void test_vDHCPProcess_eLeasedAddress_CorrectState_ValidBytesInMessage_TwoFlagOp
     pxEndPoint->xDHCPData.eDHCPState = eLeasedAddress;
     pxEndPoint->xDHCPData.eExpectedState = eLeasedAddress;
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
 
     /* Make sure that the local IP address is uninitialised. */
     pxEndPoint->ipv4_settings.ulIPAddress = 0;
@@ -1462,6 +1466,7 @@ void test_vDHCPProcess_eLeasedAddress_CorrectState_ValidBytesInMessage_TwoFlagOp
     pxEndPoint->xDHCPData.eDHCPState = eLeasedAddress;
     pxEndPoint->xDHCPData.eExpectedState = eLeasedAddress;
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
 
     /* Make sure that the local IP address is uninitialised. */
     pxEndPoint->ipv4_settings.ulIPAddress = 0;
@@ -1500,6 +1505,7 @@ void test_vDHCPProcess_eLeasedAddress_IncorrectDHCPCookie_ValidBytesInMessage( v
     pxEndPoint->xDHCPData.eDHCPState = eLeasedAddress;
     pxEndPoint->xDHCPData.eExpectedState = eLeasedAddress;
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
 
     /* Make sure that the local IP address is uninitialised. */
     pxEndPoint->ipv4_settings.ulIPAddress = 0;
@@ -1540,6 +1546,7 @@ void test_vDHCPProcess_eLeasedAddress_IncorrectOpCode_ValidBytesInMessage( void 
     pxEndPoint->xDHCPData.eDHCPState = eLeasedAddress;
     pxEndPoint->xDHCPData.eExpectedState = eLeasedAddress;
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
 
     /* Make sure that the local IP address is uninitialised. */
     pxEndPoint->ipv4_settings.ulIPAddress = 0;
@@ -1585,6 +1592,7 @@ void test_vDHCPProcess_eWaitingOffer_CorrectState_ValidBytesInMessage_MatchingEn
     pxEndPoint->xDHCPData.eDHCPState = eWaitingOffer;
     pxEndPoint->xDHCPData.eExpectedState = eWaitingOffer;
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
 
     /* Make sure that the local IP address is uninitialised. */
     pxEndPoint->ipv4_settings.ulIPAddress = 0;
@@ -1626,6 +1634,7 @@ void test_vDHCPProcess_eWaitingAcknowledge_CorrectState_ValidBytesInMessage_diff
     pxEndPoint->xDHCPData.eDHCPState = eWaitingOffer;
     pxEndPoint->xDHCPData.eExpectedState = eWaitingOffer;
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
     /* Put some time values. */
     pxEndPoint->xDHCPData.xDHCPTxTime = 100;
     /* Make sure that we don't exceed the period - and thus, don't give up. */
@@ -1642,6 +1651,7 @@ void test_vDHCPProcess_eWaitingAcknowledge_CorrectState_ValidBytesInMessage_diff
     pxEndPoint_2->xDHCPData.eDHCPState = eWaitingAcknowledge;
     pxEndPoint_2->xDHCPData.eExpectedState = eWaitingAcknowledge;
     pxEndPoint_2->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint_2->bits.bWantDHCP = pdTRUE_UNSIGNED;
 
     /* Make sure that the local IP address is uninitialised. */
     pxEndPoint_2->ipv4_settings.ulIPAddress = 0;
@@ -1687,6 +1697,7 @@ void test_vDHCPProcessEndPoint_NullEndPoint( void )
     /* Not Using broadcast. */
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     pxEndPoint->xDHCPData.ulTransactionId = 0;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
 
     pxNetworkEndPoints = pxEndPoint;
 
@@ -1716,6 +1727,7 @@ void test_vDHCPProcessEndPoint_eWaitingOfferNullUDPBuffer( void )
     /* Not Using broadcast. */
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     pxEndPoint->xDHCPData.ulTransactionId = 0;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
 
     pxNetworkEndPoints = pxEndPoint;
 
@@ -1744,6 +1756,7 @@ void test_vDHCPProcessEndPoint_eWaitingOfferDHCPReply_NullUDPmessage( void )
     /* Not Using broadcast. */
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     pxEndPoint->xDHCPData.ulTransactionId = 0;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
 
     pxNetworkEndPoints = pxEndPoint;
     /*  Expect these arguments. */
@@ -1774,6 +1787,7 @@ void test_vDHCPProcess_eWaitingOfferRecvfromSucceedsFalseCookieNoTimeout( void )
     /* Not Using broadcast. */
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     pxEndPoint->xDHCPData.ulTransactionId = 0;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
 
     pxNetworkEndPoints = pxEndPoint;
 
@@ -1856,6 +1870,7 @@ void test_vDHCPProcess_eWaitingOfferRecvfromSucceedsCorrectCookieAndOpcodeNoTime
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which won't match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
 
     pxNetworkEndPoints = pxEndPoint;
 
@@ -1898,6 +1913,7 @@ void test_vDHCPProcess_eWaitingOfferRecvfromLessBytesNoTimeout( void )
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which won't match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
 
     pxNetworkEndPoints = pxEndPoint;
 
@@ -1940,6 +1956,7 @@ void test_vDHCPProcess_eWaitingOfferRecvfromSuccessCorrectTxID( void )
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
 
     pxNetworkEndPoints = pxEndPoint;
 
@@ -1982,6 +1999,7 @@ void test_vDHCPProcess_eWaitingOfferRecvfromSuccess_CorrectAddrType( void )
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
 
     pxNetworkEndPoints = pxEndPoint;
 
@@ -2024,6 +2042,7 @@ void test_vDHCPProcess_eWaitingOfferRecvfromSuccess_CorrectAddrLen_BroadcastAddr
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
 
     /* Get a stub. */
     FreeRTOS_recvfrom_Stub( FreeRTOS_recvfrom_eWaitingOfferRecvfromSuccess_CorrectAddrLen );
@@ -2064,6 +2083,7 @@ void test_vDHCPProcess_eWaitingOfferRecvfromSuccess_CorrectAddrLen_LocalHostAddr
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
 
     pxNetworkEndPoints = pxEndPoint;
 
@@ -2106,6 +2126,7 @@ void test_vDHCPProcess_eWaitingOfferRecvfromSuccess_CorrectAddrLen_NonLocalHostA
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
 
     pxNetworkEndPoints = pxEndPoint;
 
@@ -2149,6 +2170,7 @@ void test_vDHCPProcess_eWaitingOfferRecvfromSuccess_CorrectAddrLen_LocalMACNotma
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
 
     pxNetworkEndPoints = pxEndPoint;
 
@@ -2202,6 +2224,7 @@ void test_vDHCPProcess_eWaitingOfferCorrectDHCPMessageWithoutOptionsNoTimeout( v
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
 
     pxNetworkEndPoints = pxEndPoint;
 
@@ -2267,6 +2290,7 @@ void test_vDHCPProcess_eWaitingOfferCorrectDHCPMessageIncorrectOptionsNoTimeout(
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
 
     pxNetworkEndPoints = pxEndPoint;
 
@@ -2333,6 +2357,7 @@ void test_vDHCPProcess_eWaitingOfferCorrectDHCPMessageMissingLengthByteNoTimeout
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
 
     pxNetworkEndPoints = pxEndPoint;
 
@@ -2401,6 +2426,7 @@ void test_vDHCPProcess_eWaitingOfferCorrectDHCPMessageIncorrectLengthByteNoTimeo
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
 
     pxNetworkEndPoints = pxEndPoint;
 
@@ -2471,6 +2497,7 @@ void test_vDHCPProcess_eWaitingOfferCorrectDHCPMessageGetNACKNoTimeout( void )
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
 
     pxNetworkEndPoints = pxEndPoint;
 
@@ -2541,6 +2568,7 @@ void test_vDHCPProcess_eWaitingOfferCorrectDHCPMessageGetNACKNoTimeout_MatchingM
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
     /* Set the MAC address that matches. */
     memcpy( &( pxEndPoint->xMACAddress.ucBytes ), xDefault_MacAddress.ucBytes, sizeof( MACAddress_t ) );
 
@@ -2613,6 +2641,7 @@ void test_vDHCPProcess_eWaitingOfferCorrectDHCPMessageGetACKNoTimeout( void )
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
 
     pxNetworkEndPoints = pxEndPoint;
 
@@ -2683,6 +2712,7 @@ void test_vDHCPProcess_eWaitingOfferCorrectDHCPMessageOneOptionNoTimeout( void )
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
     memcpy( pxEndPoint->xMACAddress.ucBytes, xDefault_MacAddress.ucBytes, sizeof( MACAddress_t ) );
 
     pxNetworkEndPoints = pxEndPoint;
@@ -2754,6 +2784,7 @@ void test_vDHCPProcess_eWaitingOfferCorrectDHCPMessageOneOptionNoTimeout2( void 
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
 
     pxNetworkEndPoints = pxEndPoint;
 
@@ -2840,6 +2871,7 @@ void test_vDHCPProcess_eWaitingOfferCorrectDHCPMessageTwoOptionsSendFails( void 
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
     /* Make sure that the address matches. */
     memcpy( pxEndPoint->xMACAddress.ucBytes, xDefault_MacAddress.ucBytes, sizeof( MACAddress_t ) );
 
@@ -2937,6 +2969,7 @@ void test_vDHCPProcess_eWaitingOfferCorrectDHCPMessageTwoOptionsSendSucceeds( vo
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
 
     pxNetworkEndPoints = pxEndPoint;
 
@@ -3039,6 +3072,7 @@ void test_vDHCPProcess_eWaitingOfferCorrectDHCPMessageTwoOptionsDHCPHookReturnDe
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
 
     pxNetworkEndPoints = pxEndPoint;
 
@@ -3138,6 +3172,7 @@ void test_vDHCPProcess_eWaitingOfferCorrectDHCPMessageTwoOptionsDHCPHookReturnEr
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
     /* Make sure that the address matches. */
     memcpy( pxEndPoint->xMACAddress.ucBytes, xDefault_MacAddress.ucBytes, sizeof( MACAddress_t ) );
 
@@ -3237,6 +3272,7 @@ void test_vDHCPProcess_eWaitingAcknowledgeTwoOptionsIncorrectServerNoTimeout( vo
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
     /* Put incorrect address. */
     pxEndPoint->xDHCPData.ulDHCPServerAddress = DHCPServerAddress + 1234;
 
@@ -3322,6 +3358,7 @@ void test_vDHCPProcess_eWaitingAcknowledgeTwoOptionsIncorrectServerTimeoutGNBfai
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
     /* Put incorrect address. */
     pxEndPoint->xDHCPData.ulDHCPServerAddress = DHCPServerAddress + 1234;
 
@@ -3413,6 +3450,7 @@ void test_vDHCPProcess_eWaitingAcknowledgeTwoOptionsIncorrectServerTimeoutGNBSuc
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
     /* Put incorrect address. */
     pxEndPoint->xDHCPData.ulDHCPServerAddress = DHCPServerAddress + 1234;
 
@@ -3508,6 +3546,7 @@ void test_vDHCPProcess_eWaitingAcknowledgeTwoOptionsIncorrectServerTimeoutPeriod
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
     /* Put incorrect address. */
     pxEndPoint->xDHCPData.ulDHCPServerAddress = DHCPServerAddress + 1234;
 
@@ -3593,6 +3632,7 @@ void test_vDHCPProcess_eWaitingAcknowledgeTwoOptionsIncorrectServerTimeoutPeriod
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
     /* Put incorrect address. */
     pxEndPoint->xDHCPData.ulDHCPServerAddress = DHCPServerAddress + 1234;
 
@@ -3675,6 +3715,7 @@ void test_vDHCPProcess_eWaitingAcknowledgeTwoOptionsCorrectServerLeaseTimeZero( 
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
     /* Put correct address. */
     pxEndPoint->xDHCPData.ulDHCPServerAddress = DHCPServerAddress;
     /* Make sure that the address matches. */
@@ -3776,6 +3817,7 @@ void test_vDHCPProcess_eWaitingAcknowledgeTwoOptionsCorrectServerLeaseTimeLessTh
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
     /* Put correct address. */
     pxEndPoint->xDHCPData.ulDHCPServerAddress = DHCPServerAddress;
 
@@ -3875,6 +3917,7 @@ void test_vDHCPProcess_eWaitingAcknowledge_TwoOptions_CorrectServer_AptLeaseTime
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
     /* Put correct address. */
     pxEndPoint->xDHCPData.ulDHCPServerAddress = DHCPServerAddress;
     /* Reset the lease time to an appropriate value. */
@@ -3973,6 +4016,7 @@ void test_vDHCPProcess_eWaitingAcknowledge_TwoOptions_NACK( void )
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
     /* Put correct address. */
     pxEndPoint->xDHCPData.ulDHCPServerAddress = DHCPServerAddress;
     /* Reset the lease time to an appropriate value. */
@@ -4060,6 +4104,7 @@ void test_vDHCPProcess_eWaitingAcknowledge_TwoOptions_OFFER( void )
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
     /* Put correct address. */
     pxEndPoint->xDHCPData.ulDHCPServerAddress = DHCPServerAddress;
     /* Reset the lease time to an appropriate value. */
@@ -4194,6 +4239,7 @@ void test_vDHCPProcess_eWaitingAcknowledge_AllOptionsCorrectLength( void )
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
     /* Put correct address. */
     pxEndPoint->xDHCPData.ulDHCPServerAddress = DHCPServerAddress;
     /* Reset the lease time. */
@@ -4340,6 +4386,7 @@ void test_vDHCPProcess_eWaitingAcknowledge_AllOptionsCorrectLength2( void )
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
     /* Put correct address. */
     pxEndPoint->xDHCPData.ulDHCPServerAddress = DHCPServerAddress;
     /* Reset the lease time. */
@@ -4487,6 +4534,7 @@ void test_vDHCPProcess_eWaitingAcknowledge_DNSIncorrectLength( void )
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
     /* Put correct address. */
     pxEndPoint->xDHCPData.ulDHCPServerAddress = DHCPServerAddress;
     /* Reset the lease time. */
@@ -4637,6 +4685,7 @@ void test_vDHCPProcess_eWaitingAcknowledge_DNSServerOverabundance( void )
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
     /* Put correct address. */
     pxEndPoint->xDHCPData.ulDHCPServerAddress = DHCPServerAddress;
     /* Reset the lease time. */
@@ -4743,6 +4792,7 @@ void test_vDHCPProcess_eWaitingAcknowledge_IncorrectDNSServerAddress( void )
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
     /* Put correct address. */
     pxEndPoint->xDHCPData.ulDHCPServerAddress = DHCPServerAddress;
     /* Reset the lease time. */
@@ -4849,6 +4899,7 @@ void test_vDHCPProcess_eWaitingAcknowledge_IncorrectDNSServerAddress2( void )
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
     /* Put correct address. */
     pxEndPoint->xDHCPData.ulDHCPServerAddress = DHCPServerAddress;
     /* Reset the lease time. */
@@ -4964,6 +5015,7 @@ void test_vDHCPProcess_eWaitingAcknowledge_IPv4ServerIncorrectLength( void )
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
     /* Put correct address. */
     pxEndPoint->xDHCPData.ulDHCPServerAddress = DHCPServerAddress;
     /* Reset the lease time. */
@@ -5059,6 +5111,7 @@ void test_vDHCPProcess_eWaitingAcknowledge_SubnetMaskIncorrectLength( void )
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
     /* Put correct address. */
     pxEndPoint->xDHCPData.ulDHCPServerAddress = DHCPServerAddress;
     /* Reset the lease time. */
@@ -5163,6 +5216,7 @@ void test_vDHCPProcess_eWaitingAcknowledge_GatewayIncorrectLength( void )
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
     /* Put correct address. */
     pxEndPoint->xDHCPData.ulDHCPServerAddress = DHCPServerAddress;
     /* Reset the lease time. */
@@ -5264,6 +5318,7 @@ void test_vDHCPProcess_eWaitingAcknowledge_LeaseTimeIncorrectLength( void )
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
     /* Put correct address. */
     pxEndPoint->xDHCPData.ulDHCPServerAddress = DHCPServerAddress;
     /* Reset the lease time. */
@@ -5364,6 +5419,7 @@ void test_vDHCPProcess_eWaitingAcknowledge_LeaseTimeIncorrectLength2( void )
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
     /* Put correct address. */
     pxEndPoint->xDHCPData.ulDHCPServerAddress = DHCPServerAddress;
     /* Reset the lease time. */
@@ -5438,6 +5494,7 @@ void test_vDHCPProcess_eWaitingAcknowledge_IncorrectLengthOfPacket( void )
     pxEndPoint->xDHCPData.xUseBroadcast = pdFALSE;
     /* Set the transaction ID which will match. */
     pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
     /* Put correct address. */
     pxEndPoint->xDHCPData.ulDHCPServerAddress = DHCPServerAddress;
     /* Reset the lease time. */
@@ -5893,4 +5950,139 @@ void test_xProcessCheckOption_LengthByteZero( void )
     xResult = xProcessCheckOption( &xSet );
 
     TEST_ASSERT_EQUAL( -1, xResult );
+}
+
+/* Counts the calls to FreeRTOS_recvfrom() that actually consume the message
+ * (i.e. without FREERTOS_MSG_PEEK). */
+static BaseType_t xConsumingRecvCount;
+/* The only socket on which the DHCPv4 reply is queued. */
+static ConstSocket_t xDHCPv4ReplySocket;
+
+static int32_t FreeRTOS_recvfrom_SingleDHCPv4Reply( const ConstSocket_t xSocket,
+                                                    void * pvBuffer,
+                                                    size_t uxBufferLength,
+                                                    BaseType_t xFlags,
+                                                    struct freertos_sockaddr * pxSourceAddress,
+                                                    socklen_t * pxSourceAddressLength,
+                                                    int callbacks )
+{
+    ( void ) uxBufferLength;
+    ( void ) pxSourceAddress;
+    ( void ) pxSourceAddressLength;
+    ( void ) callbacks;
+
+    if( ( xSocket != xDHCPv4ReplySocket ) || ( xConsumingRecvCount > 0 ) )
+    {
+        /* Nothing queued on this socket, or the single queued message has
+         * been consumed already. */
+        return -pdFREERTOS_ERRNO_EAGAIN;
+    }
+
+    if( ( xFlags & FREERTOS_MSG_PEEK ) == 0 )
+    {
+        xConsumingRecvCount++;
+    }
+
+    *( ( uint8_t ** ) pvBuffer ) = pucUDPBuffer;
+
+    memset( pucUDPBuffer, 0, xSizeofUDPBuffer );
+    ( ( struct xDHCPMessage_IPv4 * ) pucUDPBuffer )->ulDHCPCookie = dhcpCOOKIE;
+    ( ( struct xDHCPMessage_IPv4 * ) pucUDPBuffer )->ucOpcode = dhcpREPLY_OPCODE;
+    /* The transaction ID of the end-point that must not be matched. */
+    ( ( struct xDHCPMessage_IPv4 * ) pucUDPBuffer )->ulTransactionID = FreeRTOS_htonl( 0x00ABCDEF );
+
+    return xSizeofUDPBuffer;
+}
+
+/**
+ * @brief A DHCPv4 reply carrying the transaction ID of a DHCPv6 (IPv6)
+ *        end-point must not be matched to that end-point.  It must be consumed
+ *        and released, otherwise it stays queued and is revisited forever.
+ */
+void test_vDHCPProcess_DHCPv4Reply_DoesNotMatch_IPv6EndPoint( void )
+{
+    struct xSOCKET xTestSocket;
+    struct xSOCKET xTestSocketV6;
+    NetworkEndPoint_t xEndPoint = { 0 }, * pxEndPoint = &xEndPoint;
+    NetworkEndPoint_t xEndPointV6 = { 0 }, * pxEndPointV6 = &xEndPointV6;
+
+    xDHCPv4Socket = &xTestSocket;
+    xDHCPSocketUserCount = 1;
+
+    /* IPv4 end-point running DHCPv4, different transaction ID. */
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
+    pxEndPoint->xDHCPData.xDHCPSocket = &xTestSocket;
+    pxEndPoint->xDHCPData.eDHCPState = eWaitingOffer;
+    pxEndPoint->xDHCPData.eExpectedState = eWaitingOffer;
+    pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->xDHCPData.xDHCPTxTime = 100;
+    pxEndPoint->xDHCPData.xDHCPTxPeriod = 100;
+
+    /* IPv6 end-point running DHCPv6 in a state that equals its expected state. */
+    pxEndPointV6->bits.bIPv6 = pdTRUE_UNSIGNED;
+    pxEndPointV6->bits.bWantDHCP = pdTRUE_UNSIGNED;
+    pxEndPointV6->xDHCPData.eDHCPState = eWaitingOffer;
+    pxEndPointV6->xDHCPData.eExpectedState = eWaitingOffer;
+    pxEndPointV6->xDHCPData.ulTransactionId = 0x00ABCDEF;
+    pxEndPointV6->xDHCPData.xDHCPSocket = &xTestSocketV6;
+
+    pxNetworkEndPoints = pxEndPointV6;
+    pxEndPointV6->pxNext = pxEndPoint;
+
+    xConsumingRecvCount = 0;
+    xDHCPv4ReplySocket = &xTestSocket;
+    FreeRTOS_recvfrom_Stub( FreeRTOS_recvfrom_SingleDHCPv4Reply );
+    FreeRTOS_ReleaseUDPPayloadBuffer_Expect( pucUDPBuffer );
+    /* No timeout for the IPv4 end-point. */
+    xTaskGetTickCount_ExpectAndReturn( pxEndPoint->xDHCPData.xDHCPTxTime );
+
+    vDHCPProcess( pdFALSE, pxEndPoint );
+
+    /* The message was consumed and released, the IPv6 end-point is untouched. */
+    TEST_ASSERT_EQUAL( 1, xConsumingRecvCount );
+    TEST_ASSERT_EQUAL( eWaitingOffer, pxEndPointV6->xDHCPData.eDHCPState );
+    TEST_ASSERT_EQUAL( eWaitingOffer, pxEndPoint->xDHCPData.eDHCPState );
+}
+
+/**
+ * @brief A DHCPv4 reply must not be matched to an end-point that does not run
+ *        the DHCPv4 client, even when the transaction ID matches.
+ */
+void test_vDHCPProcess_DHCPv4Reply_DoesNotMatch_EndPointWithoutDHCP( void )
+{
+    struct xSOCKET xTestSocket;
+    NetworkEndPoint_t xEndPoint = { 0 }, * pxEndPoint = &xEndPoint;
+    NetworkEndPoint_t xEndPointNoDHCP = { 0 }, * pxEndPointNoDHCP = &xEndPointNoDHCP;
+
+    xDHCPv4Socket = &xTestSocket;
+    xDHCPSocketUserCount = 1;
+
+    /* IPv4 end-point running DHCPv4, different transaction ID. */
+    pxEndPoint->bits.bWantDHCP = pdTRUE_UNSIGNED;
+    pxEndPoint->xDHCPData.xDHCPSocket = &xTestSocket;
+    pxEndPoint->xDHCPData.eDHCPState = eWaitingOffer;
+    pxEndPoint->xDHCPData.eExpectedState = eWaitingOffer;
+    pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->xDHCPData.xDHCPTxTime = 100;
+    pxEndPoint->xDHCPData.xDHCPTxPeriod = 100;
+
+    /* IPv4 end-point with the transaction ID of the reply, but no DHCPv4 client. */
+    pxEndPointNoDHCP->bits.bWantDHCP = pdFALSE_UNSIGNED;
+    pxEndPointNoDHCP->xDHCPData.ulTransactionId = 0x00ABCDEF;
+
+    pxNetworkEndPoints = pxEndPointNoDHCP;
+    pxEndPointNoDHCP->pxNext = pxEndPoint;
+
+    xConsumingRecvCount = 0;
+    xDHCPv4ReplySocket = &xTestSocket;
+    FreeRTOS_recvfrom_Stub( FreeRTOS_recvfrom_SingleDHCPv4Reply );
+    FreeRTOS_ReleaseUDPPayloadBuffer_Expect( pucUDPBuffer );
+    /* No timeout for the end-point running DHCPv4. */
+    xTaskGetTickCount_ExpectAndReturn( pxEndPoint->xDHCPData.xDHCPTxTime );
+
+    vDHCPProcess( pdFALSE, pxEndPoint );
+
+    /* The message was consumed and released. */
+    TEST_ASSERT_EQUAL( 1, xConsumingRecvCount );
+    TEST_ASSERT_EQUAL( eWaitingOffer, pxEndPoint->xDHCPData.eDHCPState );
 }
