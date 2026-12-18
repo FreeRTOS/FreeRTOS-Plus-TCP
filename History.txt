@@ -2,16 +2,13 @@ Documentation and download available at https://www.FreeRTOS.org/
 
 Changes between FreeRTOS-plus-TCP V4.4.3 and V4.4.2 released December 18, 2026:
 	+ Check buffer capacity before writing TCP reply options (#1404). A TCP
-	  reply built over the received network buffer now reserves room for its
-	  options before any are written, growing the buffer when it is too small
-	  and dropping the packet when it cannot, and prvSetOptions() omits
-	  options that still do not fit. baMINIMAL_BUFFER_SIZE in both copies of
-	  BufferAllocation_2.c now includes the IPv6 TCP packet size when IPv6 is
-	  enabled, so custom allocators should apply the same floor. We would like
+	  reply now reserves option space in the received buffer, growing the
+	  buffer or dropping the packet when it is too small.
+	  baMINIMAL_BUFFER_SIZE in BufferAllocation_2.c now covers IPv6 TCP
+	  packets, and custom allocators should use the same floor. We would like
 	  to thank Dickson Wu (SEAL & CertiK), Eugen Podrug (Aftermath Labs) and
 	  Kenan Alghythee (Univ. of Illinois Chicago, with Xiaoguang Wang and Hang
-	  Zhang) for independently reporting this issue and collaborating with us
-	  through the coordinated vulnerability disclosure process.
+	  Zhang) for independently reporting.
 	+ Do not pass NBNS messages received over IPv6 to the NBNS handler
 	  (#1406). NetBIOS name service is IPv4 only, so those frames are now
 	  dropped like traffic to any other unbound port. We thank Eugen Podrug of
