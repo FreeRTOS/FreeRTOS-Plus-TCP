@@ -214,6 +214,7 @@ void EthernetISR( void )
     BaseType_t xHigherPriorityTaskWoken = pdFALSE;
     uint32_t ulIRQStatus;
     const uint32_t ulRXFifoStatusIRQBit = 1UL << SMSC9220_INTERRUPT_RX_STATUS_FIFO_LEVEL;
+
     extern uint32_t get_irq_status( const struct smsc9220_eth_dev_t * dev );
 
     /* Should not enable this interrupt until after the handler task has been

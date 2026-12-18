@@ -177,7 +177,7 @@ static struct xCommandCouple xCommands[] =
     { "ifconfig",   8U,  handle_ifconfig,          "Show a few network parameters\n"                            },
     { "help",       4U,  handle_help,              "Show this help\n"                                           },
     #if ( ipconfigUSE_NTP_DEMO != 0 )
-    { "ntp",        3U,  handle_ntp,               "Contact an NTP server and ask the time.\n"                  },
+        { "ntp",        3U,  handle_ntp,               "Contact an NTP server and ask the time.\n"                  },
     #endif
 };
 
@@ -515,21 +515,21 @@ static void handle_arpq( char * pcBuffer )
 
         switch( xIPType )
         {
-            #if ( ipconfigUSE_IPv4 != 0 )
+        #if ( ipconfigUSE_IPv4 != 0 )
                 case ipTYPE_IPv4:
                     eResult = eARPGetCacheEntry( &ulLookUpIP, &xMACAddress, &pxEndPoint );
                     FreeRTOS_printf( ( "ARPGetCacheEntry returns \"%s\" Look for %xip. Found end-point: %s\n",
                                        pcARPReturnType( eResult ), ( unsigned ) FreeRTOS_htonl( ulLookUpIP ), ( pxEndPoint != NULL ) ? "yes" : "no" ) );
                     break;
-            #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+        #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-            #if ( ipconfigUSE_IPv6 != 0 )
+        #if ( ipconfigUSE_IPv6 != 0 )
                 case ipTYPE_IPv6:
                     eResult = eNDGetCacheEntry( &( xLookupAddress.xIP_IPv6 ), &xMACAddress, &pxEndPoint );
                     FreeRTOS_printf( ( "ARPGetCacheEntry returns \"%s\" Look for %pip. Found end-point: %s\n",
                                        pcARPReturnType( eResult ), xAddress.xIP_IPv6.ucBytes, ( pxEndPoint != NULL ) ? "yes" : "no" ) );
                     break;
-            #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+        #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
             default:
                 /* MISRA 16.4 Compliance */
@@ -550,16 +550,16 @@ static void handle_arpq( char * pcBuffer )
 
             switch( xIPType )
             {
-                #if ( ipconfigUSE_IPv4 != 0 )
+            #if ( ipconfigUSE_IPv4 != 0 )
                     case ipTYPE_IPv4:
                         FreeRTOS_printf( ( "handle_arpq: Looking up %xip\n",
                                            ( unsigned ) FreeRTOS_ntohl( ulLookUpIP ) ) );
 
                         xARPWaitResolution( ulLookUpIP, 1000U );
                         break;
-                #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+            #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-                #if ( ipconfigUSE_IPv6 != 0 )
+            #if ( ipconfigUSE_IPv6 != 0 )
                     case ipTYPE_IPv6:
                         pxBuffer = pxGetNetworkBufferWithDescriptor( BUFFER_FROM_WHERE_CALL( 180 ) uxNeededSize, pdMS_TO_TICKS( 100U ) );
 
@@ -583,7 +583,7 @@ static void handle_arpq( char * pcBuffer )
                             FreeRTOS_printf( ( "handle_arpq: pxGetNetworkBufferWithDescriptor failed\n" ) );
                         }
                         break;
-                #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+            #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
                 default:
                     /* MISRA 16.4 Compliance */
@@ -597,17 +597,17 @@ static void handle_arpq( char * pcBuffer )
 
             switch( xIPType )
             {
-                #if ( ipconfigUSE_IPv4 != 0 )
+            #if ( ipconfigUSE_IPv4 != 0 )
                     case ipTYPE_IPv4:
                         eResult = eARPGetCacheEntry( &ulLookUpIP, &xMACAddress, &pxEndPoint );
                         break;
-                #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+            #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-                #if ( ipconfigUSE_IPv6 != 0 )
+            #if ( ipconfigUSE_IPv6 != 0 )
                     case ipTYPE_IPv6:
                         eResult = eNDGetCacheEntry( &( xLookupAddress.xIP_IPv6 ), &xMACAddress, &pxEndPoint );
                         break;
-                #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+            #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
                 default:
                     /* MISRA 16.4 Compliance */
@@ -880,7 +880,7 @@ static void handle_ping( char * pcBuffer )
     {
         switch( xOptions.xIPVersion )
         {
-            #if ( ipconfigUSE_IPv4 != 0 )
+        #if ( ipconfigUSE_IPv4 != 0 )
                 case 4:
                     FreeRTOS_printf( ( "ping4 to '%s' (%xip)\n", pcHostname, ( unsigned ) FreeRTOS_ntohl( pxDNSResult->ai_addr->sin_address.ulIP_IPv4 ) ) );
                     xPing4Count = 0;
@@ -892,9 +892,9 @@ static void handle_ping( char * pcBuffer )
                     FreeRTOS_SendPingRequest( ulPingIPAddress, uxPingSize, PING_TIMEOUT );
                     uxPingTimes[ 0 ] = ( TickType_t ) ullGetHighResolutionTime();
                     break;
-            #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+        #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-            #if ( ipconfigUSE_IPv6 != 0 )
+        #if ( ipconfigUSE_IPv6 != 0 )
                 case 6:
                     FreeRTOS_printf( ( "ping6 to '%s' (%pip)\n", pcHostname, pxDNSResult->ai_addr->sin_address.xIP_IPv6.ucBytes ) );
                     xPing4Count = -1;
@@ -903,7 +903,7 @@ static void handle_ping( char * pcBuffer )
                     FreeRTOS_SendPingRequestIPv6( &xPing6IPAddress, uxPingSize, PING_TIMEOUT );
                     uxPingTimes[ 0 ] = ( TickType_t ) ullGetHighResolutionTime();
                     break;
-            #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+        #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
             default:
                 /* MISRA 16.4 Compliance */
@@ -1106,10 +1106,10 @@ static struct freertos_addrinfo * pxDNSLookup( char * pcHost,
     if( xDoClear )
     {
         #if ( ipconfigUSE_DNS_CACHE != 0 )
-        {
-            FreeRTOS_dnsclear();
-            FreeRTOS_printf( ( "Clear DNS cache\n" ) );
-        }
+            {
+                FreeRTOS_dnsclear();
+                FreeRTOS_printf( ( "Clear DNS cache\n" ) );
+            }
         #endif /* ipconfigUSE_DNS_CACHE */
         FreeRTOS_ClearARP( NULL );
         FreeRTOS_printf( ( "Clear ARP cache\n" ) );
@@ -1215,7 +1215,7 @@ static struct freertos_addrinfo * pxDNSLookup( char * pcHost,
 
                 switch( xIPVersion )
                 {
-                    #if ( ipconfigUSE_IPv4 != 0 )
+                #if ( ipconfigUSE_IPv4 != 0 )
                         case 4:
                             #if ( ipconfigUSE_DNS_CACHE != 0 )
                                 ulIpAddress = FreeRTOS_dnslookup( pcHost );
@@ -1225,9 +1225,9 @@ static struct freertos_addrinfo * pxDNSLookup( char * pcHost,
                                 pxResult->ai_addrlen = ipSIZE_OF_IPv4_ADDRESS;
                             #endif
                             break;
-                    #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+                #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-                    #if ( ipconfigUSE_IPv6 != 0 )
+                #if ( ipconfigUSE_IPv6 != 0 )
                         case 6:
                             memset( xAddress_IPv6.ucBytes, '\0', sizeof( xAddress_IPv6.ucBytes ) );
 
@@ -1240,7 +1240,7 @@ static struct freertos_addrinfo * pxDNSLookup( char * pcHost,
                                 memcpy( pxResult->xPrivateStorage.sockaddr.sin_address.xIP_IPv6.ucBytes, xAddress_IPv6.ucBytes, ipSIZE_OF_IPv6_ADDRESS );
                             }
                             break;
-                    #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+                #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
                     default:
                         /* MISRA 16.4 Compliance */
@@ -1272,7 +1272,7 @@ static void vDNSEvent( const char * pcName,
 
         switch( pxAddrInfo->ai_family )
         {
-            #if ( ipconfigUSE_IPv4 != 0 )
+        #if ( ipconfigUSE_IPv4 != 0 )
                 case FREERTOS_AF_INET:
                    {
                        uint32_t ulIPaddress = pxAddrInfo->ai_addr->sin_address.ulIP_IPv4;
@@ -1287,9 +1287,9 @@ static void vDNSEvent( const char * pcName,
                        }
                    }
                    break;
-            #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+        #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-            #if ( ipconfigUSE_IPv6 != 0 )
+        #if ( ipconfigUSE_IPv6 != 0 )
                 case FREERTOS_AF_INET6:
                    {
                        BaseType_t xIsEmpty = pdTRUE, xIndex;
@@ -1313,7 +1313,7 @@ static void vDNSEvent( const char * pcName,
                        }
                    }
                    break;
-            #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+        #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
             default:
                 /* MISRA 16.4 Compliance */
@@ -1423,12 +1423,12 @@ void showEndPoint( NetworkEndPoint_t * pxEndPoint )
 static void clear_caches()
 {
     #if ( ipconfigUSE_DNS_CACHE != 0 )
-    {
-        FreeRTOS_dnsclear();
-        #if ( ipconfigUSE_IPv6 != 0 )
-            FreeRTOS_ClearND( NULL );
-        #endif /* ( ipconfigUSE_IPv6 != 0 ) */
-    }
+        {
+            FreeRTOS_dnsclear();
+            #if ( ipconfigUSE_IPv6 != 0 )
+                FreeRTOS_ClearND( NULL );
+            #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+        }
     #endif /* ipconfigUSE_DNS_CACHE */
     FreeRTOS_ClearARP( NULL );
     FreeRTOS_printf( ( "Cleared caches.\n" ) );
