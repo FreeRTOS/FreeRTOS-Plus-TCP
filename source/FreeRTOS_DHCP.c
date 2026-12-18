@@ -247,10 +247,16 @@
                 {
                     pxIterator = pxNetworkEndPoints;
 
-                    /* Find the end-point with given transaction ID. */
+                    /* Find the end-point with given transaction ID.  Only IPv4
+                     * end-points that run the DHCPv4 client may be selected: the
+                     * xDHCPData of an IPv6 end-point holds DHCPv6 state, and a
+                     * DHCPv4 reply that echoes a DHCPv6 transaction ID must not be
+                     * delivered to it. */
                     while( pxIterator != NULL )
                     {
-                        if( pxDHCPMessage->ulTransactionID == FreeRTOS_htonl( pxIterator->xDHCPData.ulTransactionId ) )
+                        if( ( pxIterator->bits.bIPv6 == pdFALSE_UNSIGNED ) &&
+                            ( END_POINT_USES_DHCP( pxIterator ) ) &&
+                            ( pxDHCPMessage->ulTransactionID == FreeRTOS_htonl( pxIterator->xDHCPData.ulTransactionId ) ) )
                         {
                             break;
                         }
