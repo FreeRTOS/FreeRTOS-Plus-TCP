@@ -234,9 +234,9 @@ static uint16_t prvGetChecksumFromPacket( const struct xPacketSummary * pxSet )
         /* coverity[misra_c_2012_rule_11_6_violation] */
         xEventMessage.pvData = ( void * ) pxEndPoint;
         #if ( ( ipconfigUSE_DHCPv6 == 1 ) || ( ipconfigUSE_DHCP == 1 ) )
-        {
-            pxEndPoint->xDHCPData.eExpectedState = uxOption;
-        }
+            {
+                pxEndPoint->xDHCPData.eExpectedState = uxOption;
+            }
         #endif
 
         return xSendEventStructToIPTask( &xEventMessage, uxDontBlock );
@@ -403,9 +403,9 @@ static BaseType_t prvChecksumProtocolChecks( size_t uxBufferLength,
         {
             pxSet->uxProtocolHeaderLength = sizeof( pxSet->pxProtocolHeaders->xUDPHeader );
             #if ( ipconfigHAS_DEBUG_PRINTF != 0 )
-            {
-                pxSet->pcType = "UDP";
-            }
+                {
+                    pxSet->pcType = "UDP";
+                }
             #endif /* ipconfigHAS_DEBUG_PRINTF != 0 */
         }
     }
@@ -434,9 +434,9 @@ static BaseType_t prvChecksumProtocolChecks( size_t uxBufferLength,
 
                 pxSet->uxProtocolHeaderLength = ipSIZE_OF_TCP_HEADER + uxOptionsLength;
                 #if ( ipconfigHAS_DEBUG_PRINTF != 0 )
-                {
-                    pxSet->pcType = "TCP";
-                }
+                    {
+                        pxSet->pcType = "TCP";
+                    }
                 #endif /* ipconfigHAS_DEBUG_PRINTF != 0 */
             }
         }
@@ -456,16 +456,16 @@ static BaseType_t prvChecksumProtocolChecks( size_t uxBufferLength,
             pxSet->uxProtocolHeaderLength = sizeof( pxSet->pxProtocolHeaders->xICMPHeader );
 
             #if ( ipconfigHAS_DEBUG_PRINTF != 0 )
-            {
-                if( pxSet->ucProtocol == ( uint8_t ) ipPROTOCOL_ICMP )
                 {
-                    pxSet->pcType = "ICMP";
+                    if( pxSet->ucProtocol == ( uint8_t ) ipPROTOCOL_ICMP )
+                    {
+                        pxSet->pcType = "ICMP";
+                    }
+                    else
+                    {
+                        pxSet->pcType = "IGMP";
+                    }
                 }
-                else
-                {
-                    pxSet->pcType = "IGMP";
-                }
-            }
             #endif /* ipconfigHAS_DEBUG_PRINTF != 0 */
         }
     }
@@ -507,9 +507,9 @@ static BaseType_t prvChecksumProtocolMTUCheck( struct xPacketSummary * pxSet )
         ( pxSet->usProtocolBytes > ulMaxLength ) )
     {
         #if ( ipconfigHAS_DEBUG_PRINTF != 0 )
-        {
-            FreeRTOS_debug_printf( ( "usGenerateProtocolChecksum[%s]: len invalid: %u\n", pxSet->pcType, pxSet->usProtocolBytes ) );
-        }
+            {
+                FreeRTOS_debug_printf( ( "usGenerateProtocolChecksum[%s]: len invalid: %u\n", pxSet->pcType, pxSet->usProtocolBytes ) );
+            }
         #endif /* ipconfigHAS_DEBUG_PRINTF != 0 */
 
         /* Again, in a 16-bit return value there is no space to indicate an
@@ -581,7 +581,7 @@ static void prvChecksumProtocolCalculate( BaseType_t xOutgoingPacket,
         /* Default case is impossible to reach because it's checked before calling this function. */
         switch( pxSet->xIsIPv6 ) /* LCOV_EXCL_BR_LINE */
         {
-            #if ( ipconfigUSE_IPv6 != 0 )
+        #if ( ipconfigUSE_IPv6 != 0 )
                 case pdTRUE:
                     /* The CRC of the IPv6 pseudo-header has already been calculated. */
                     pxSet->usChecksum = ( uint16_t )
@@ -589,9 +589,9 @@ static void prvChecksumProtocolCalculate( BaseType_t xOutgoingPacket,
                                                                ( uint8_t * ) &( pxSet->pxProtocolHeaders->xUDPHeader.usSourcePort ),
                                                                ( size_t ) ( pxSet->usProtocolBytes ) ) );
                     break;
-            #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+        #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
-            #if ( ipconfigUSE_IPv4 != 0 )
+        #if ( ipconfigUSE_IPv4 != 0 )
                 case pdFALSE:
                    {
                        /* The IPv4 pseudo header contains 2 IP-addresses, totalling 8 bytes. */
@@ -609,7 +609,7 @@ static void prvChecksumProtocolCalculate( BaseType_t xOutgoingPacket,
                                                                   ulByteCount ) );
                    }
                    break;
-            #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+        #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
             /* Default case is impossible to reach because it's checked before calling this function. */
             default: /* LCOV_EXCL_LINE */
@@ -754,17 +754,17 @@ NetworkBufferDescriptor_t * pxUDPPayloadBuffer_to_NetworkBuffer( const void * pv
 
         switch( ucIPType ) /* LCOV_EXCL_BR_LINE */
         {
-            #if ( ipconfigUSE_IPv6 != 0 )
+        #if ( ipconfigUSE_IPv6 != 0 )
                 case ipTYPE_IPv6:
                     uxOffset = sizeof( UDPPacket_IPv6_t );
                     break;
-            #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+        #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
-            #if ( ipconfigUSE_IPv4 != 0 )
+        #if ( ipconfigUSE_IPv4 != 0 )
                 case ipTYPE_IPv4:
                     uxOffset = sizeof( UDPPacket_t );
                     break;
-            #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+        #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
             default:
                 FreeRTOS_debug_printf( ( "pxUDPPayloadBuffer_to_NetworkBuffer: Undefined ucIPType \n" ) );
@@ -850,29 +850,28 @@ void prvProcessNetworkDownEvent( struct xNetworkInterface * pxInterface )
         }
 
         #if ( ipconfigUSE_NETWORK_EVENT_HOOK == 1 )
-        {
-            if( pxEndPoint->bits.bCallDownHook != ipFALSE_BOOL )
             {
-                #if ( ipconfigIPv4_BACKWARD_COMPATIBLE == 1 )
+                if( pxEndPoint->bits.bCallDownHook != ipFALSE_BOOL )
                 {
-                    vApplicationIPNetworkEventHook( eNetworkDown );
+                    #if ( ipconfigIPv4_BACKWARD_COMPATIBLE == 1 )
+                        {
+                            vApplicationIPNetworkEventHook( eNetworkDown );
+                        }
+                    #else
+                        {
+                            vApplicationIPNetworkEventHook_Multi( eNetworkDown, pxEndPoint );
+                        }
+                    #endif
                 }
-                #else
+                else
                 {
-                    vApplicationIPNetworkEventHook_Multi( eNetworkDown, pxEndPoint );
+                    /* The next time NetworkEventHook will be called for this end-point. */
+                    pxEndPoint->bits.bCallDownHook = ipTRUE_BOOL;
                 }
-                #endif
             }
-            else
-            {
-                /* The next time NetworkEventHook will be called for this end-point. */
-                pxEndPoint->bits.bCallDownHook = ipTRUE_BOOL;
-            }
-        }
         #endif /* ipconfigUSE_NETWORK_EVENT_HOOK */
 
         #if ipconfigIS_ENABLED( ipconfigUSE_IPv4 )
-
             /* Per the ARP Cache Validation section of https://tools.ietf.org/html/rfc1122
              * treat network down as a "delivery problem" and flush the ARP cache for this
              * interface. */
@@ -955,17 +954,17 @@ void prvProcessNetworkDownEvent( struct xNetworkInterface * pxInterface )
             {
                 switch( pxEndPoint->bits.bIPv6 ) /* LCOV_EXCL_BR_LINE */
                 {
-                    #if ( ipconfigUSE_IPv4 != 0 )
+                #if ( ipconfigUSE_IPv4 != 0 )
                         case ipFALSE_BOOL:
                             ( void ) memcpy( &( pxEndPoint->ipv4_settings ), &( pxEndPoint->ipv4_defaults ), sizeof( pxEndPoint->ipv4_settings ) );
                             break;
-                    #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+                #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-                    #if ( ipconfigUSE_IPv6 != 0 )
+                #if ( ipconfigUSE_IPv6 != 0 )
                         case ipTRUE_BOOL:
                             ( void ) memcpy( &( pxEndPoint->ipv6_settings ), &( pxEndPoint->ipv6_defaults ), sizeof( pxEndPoint->ipv6_settings ) );
                             break;
-                    #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+                #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
                     default:
                         /* MISRA 16.4 Compliance */
@@ -1001,68 +1000,66 @@ void vPreCheckConfigs( void )
     configASSERT( FreeRTOS_GetIPTaskHandle() == NULL );
 
     #if ( configASSERT_DEFINED == 1 )
-    {
-        size_t uxSize;
+        {
+            size_t uxSize;
 
-        #if ( ipconfigSUPPRESS_BUFFER_PADDING_CHECK == 0 )
-
-            /* Check if ipBUFFER_PADDING has a minimum size, depending on the platform.
-             * See FreeRTOS_IP.h for more details. */
-            #if ( UINTPTR_MAX > 0xFFFFFFFFU )
+            #if ( ipconfigSUPPRESS_BUFFER_PADDING_CHECK == 0 )
+                /* Check if ipBUFFER_PADDING has a minimum size, depending on the platform.
+                 * See FreeRTOS_IP.h for more details. */
+                #if ( UINTPTR_MAX > 0xFFFFFFFFU )
+                    /*
+                     * This is a 64-bit platform, make sure there is enough space in
+                     * pucEthernetBuffer to store a pointer.
+                     */
+                    configASSERT( ipBUFFER_PADDING >= 14U );
+                #else
+                    /* This is a 32-bit platform. */
+                    configASSERT( ipBUFFER_PADDING >= 10U );
+                #endif /* UINTPTR_MAX > 0xFFFFFFFFU */
 
                 /*
-                 * This is a 64-bit platform, make sure there is enough space in
-                 * pucEthernetBuffer to store a pointer.
+                 * The size of the Ethernet header (14) plus ipBUFFER_PADDING should be a
+                 * multiple of 32 bits, in order to get aligned access to all uint32_t
+                 * fields in the protocol headers.
                  */
-                configASSERT( ipBUFFER_PADDING >= 14U );
-            #else
-                /* This is a 32-bit platform. */
-                configASSERT( ipBUFFER_PADDING >= 10U );
-            #endif /* UINTPTR_MAX > 0xFFFFFFFFU */
+                configASSERT( ( ( ( ipSIZE_OF_ETH_HEADER ) + ( ipBUFFER_PADDING ) ) % 4U ) == 0U );
+            #endif /* if ( ipconfigSUPPRESS_BUFFER_PADDING_CHECK == 0 ) */
 
-            /*
-             * The size of the Ethernet header (14) plus ipBUFFER_PADDING should be a
-             * multiple of 32 bits, in order to get aligned access to all uint32_t
-             * fields in the protocol headers.
-             */
-            configASSERT( ( ( ( ipSIZE_OF_ETH_HEADER ) + ( ipBUFFER_PADDING ) ) % 4U ) == 0U );
-        #endif /* if ( ipconfigSUPPRESS_BUFFER_PADDING_CHECK == 0 ) */
+            /* LCOV_EXCL_BR_START */
+            uxSize = ipconfigNETWORK_MTU;
+            /* Check if MTU is big enough. */
+            configASSERT( uxSize >= ( ipSIZE_OF_IPv4_HEADER + ipSIZE_OF_TCP_HEADER + ipconfigTCP_MSS ) );
 
-        /* LCOV_EXCL_BR_START */
-        uxSize = ipconfigNETWORK_MTU;
-        /* Check if MTU is big enough. */
-        configASSERT( uxSize >= ( ipSIZE_OF_IPv4_HEADER + ipSIZE_OF_TCP_HEADER + ipconfigTCP_MSS ) );
+            uxSize = sizeof( EthernetHeader_t );
+            /* Check structure packing is correct. */
+            configASSERT( uxSize == ipEXPECTED_EthernetHeader_t_SIZE );
 
-        uxSize = sizeof( EthernetHeader_t );
-        /* Check structure packing is correct. */
-        configASSERT( uxSize == ipEXPECTED_EthernetHeader_t_SIZE );
+            uxSize = sizeof( ARPHeader_t );
+            configASSERT( uxSize == ipEXPECTED_ARPHeader_t_SIZE );
 
-        uxSize = sizeof( ARPHeader_t );
-        configASSERT( uxSize == ipEXPECTED_ARPHeader_t_SIZE );
+            uxSize = sizeof( IPHeader_t );
+            configASSERT( uxSize == ipEXPECTED_IPHeader_t_SIZE );
 
-        uxSize = sizeof( IPHeader_t );
-        configASSERT( uxSize == ipEXPECTED_IPHeader_t_SIZE );
+            uxSize = sizeof( ICMPHeader_t );
+            configASSERT( uxSize == ipEXPECTED_ICMPHeader_t_SIZE );
 
-        uxSize = sizeof( ICMPHeader_t );
-        configASSERT( uxSize == ipEXPECTED_ICMPHeader_t_SIZE );
+            uxSize = sizeof( UDPHeader_t );
+            configASSERT( uxSize == ipEXPECTED_UDPHeader_t_SIZE );
 
-        uxSize = sizeof( UDPHeader_t );
-        configASSERT( uxSize == ipEXPECTED_UDPHeader_t_SIZE );
+            #if ipconfigUSE_TCP == 1
+                {
+                    uxSize = sizeof( TCPHeader_t );
+                    configASSERT( uxSize == ( ipEXPECTED_TCPHeader_t_SIZE + ipSIZE_TCP_OPTIONS ) );
+                }
+            #endif
+            /* LCOV_EXCL_BR_STOP */
 
-        #if ipconfigUSE_TCP == 1
-        {
-            uxSize = sizeof( TCPHeader_t );
-            configASSERT( uxSize == ( ipEXPECTED_TCPHeader_t_SIZE + ipSIZE_TCP_OPTIONS ) );
+            /* ipIP_TYPE_OFFSET is used like so:
+             * pxNetworkBuffer->pucEthernetBuffer[ 0 - ( BaseType_t ) ipIP_TYPE_OFFSET ] = IP-Version-Byte
+             * It's value MUST be > 0. Otherwise, storing the IPv4 version byte
+             * will overwrite the Ethernet header. */
+            configASSERT( ipIP_TYPE_OFFSET > 0 );
         }
-        #endif
-        /* LCOV_EXCL_BR_STOP */
-
-        /* ipIP_TYPE_OFFSET is used like so:
-         * pxNetworkBuffer->pucEthernetBuffer[ 0 - ( BaseType_t ) ipIP_TYPE_OFFSET ] = IP-Version-Byte
-         * It's value MUST be > 0. Otherwise, storing the IPv4 version byte
-         * will overwrite the Ethernet header. */
-        configASSERT( ipIP_TYPE_OFFSET > 0 );
-    }
     #endif /* if ( configASSERT_DEFINED == 1 ) */
 }
 /*-----------------------------------------------------------*/
@@ -1096,9 +1093,9 @@ uint16_t usGenerateProtocolChecksum( uint8_t * pucEthernetBuffer,
     ( void ) memset( &( xSet ), 0, sizeof( xSet ) );
 
     #if ( ipconfigHAS_DEBUG_PRINTF != 0 )
-    {
-        xSet.pcType = "???";
-    }
+        {
+            xSet.pcType = "???";
+        }
     #endif /* ipconfigHAS_DEBUG_PRINTF != 0 */
 
     configASSERT( ( ( ( IPPacket_t * ) pucEthernetBuffer )->xEthernetHeader.usFrameType == ipIPv4_FRAME_TYPE ) ||
@@ -1118,14 +1115,14 @@ uint16_t usGenerateProtocolChecksum( uint8_t * pucEthernetBuffer,
 
         switch( xSet.pxIPPacket->xEthernetHeader.usFrameType ) /* LCOV_EXCL_BR_LINE */
         {
-            #if ( ipconfigUSE_IPv4 != 0 )
+        #if ( ipconfigUSE_IPv4 != 0 )
                 case ipIPv4_FRAME_TYPE:
                     xResult = prvChecksumIPv4Checks( pucEthernetBuffer, uxBufferLength, &( xSet ) );
 
                     break;
-            #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+        #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-            #if ( ipconfigUSE_IPv6 != 0 )
+        #if ( ipconfigUSE_IPv6 != 0 )
                 case ipIPv6_FRAME_TYPE:
                     /* MISRA Ref 11.3.1 [Misaligned access] */
                     /* More details at: https://github.com/FreeRTOS/FreeRTOS-Plus-TCP/blob/main/MISRA.md#rule-113 */
@@ -1134,7 +1131,7 @@ uint16_t usGenerateProtocolChecksum( uint8_t * pucEthernetBuffer,
 
                     xResult = prvChecksumIPv6Checks( pucEthernetBuffer, uxBufferLength, &( xSet ) );
                     break;
-            #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+        #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
             default:
                 /* MISRA 16.4 Compliance */
@@ -1172,16 +1169,16 @@ uint16_t usGenerateProtocolChecksum( uint8_t * pucEthernetBuffer,
         else if( ( prvGetChecksumFromPacket( &( xSet ) ) == 0U ) && ( xSet.ucProtocol == ( uint8_t ) ipPROTOCOL_UDP ) )
         {
             #if ( ipconfigUDP_PASS_ZERO_CHECKSUM_PACKETS == 0 )
-            {
-                /* Sender hasn't set the checksum, drop the packet because
-                 * ipconfigUDP_PASS_ZERO_CHECKSUM_PACKETS is not set. */
-                xSet.usChecksum = ipWRONG_CRC;
-            }
+                {
+                    /* Sender hasn't set the checksum, drop the packet because
+                     * ipconfigUDP_PASS_ZERO_CHECKSUM_PACKETS is not set. */
+                    xSet.usChecksum = ipWRONG_CRC;
+                }
             #else /* if ( ipconfigUDP_PASS_ZERO_CHECKSUM_PACKETS == 0 ) */
-            {
-                /* Sender hasn't set the checksum, no use to calculate it. */
-                xSet.usChecksum = ipCORRECT_CRC;
-            }
+                {
+                    /* Sender hasn't set the checksum, no use to calculate it. */
+                    xSet.usChecksum = ipCORRECT_CRC;
+                }
             #endif /* if ( ipconfigUDP_PASS_ZERO_CHECKSUM_PACKETS == 0 ) */
             DEBUG_SET_TRACE_VARIABLE( xLocation, 12 );
             break;
@@ -1501,19 +1498,19 @@ uint16_t usGenerateChecksum( uint16_t usSum,
         }
 
         #if ( ipconfigCHECK_IP_QUEUE_SPACE != 0 )
-        {
-            UBaseType_t uxCurrentCount = 0u;
-
-            uxCurrentCount = uxGetMinimumIPQueueSpace();
-
-            if( uxLastMinQueueSpace != uxCurrentCount )
             {
-                /* The logging produced below may be helpful
-                 * while tuning +TCP: see how many buffers are in use. */
-                uxLastMinQueueSpace = uxCurrentCount;
-                FreeRTOS_printf( ( "Queue space: lowest %lu\n", uxCurrentCount ) );
+                UBaseType_t uxCurrentCount = 0u;
+
+                uxCurrentCount = uxGetMinimumIPQueueSpace();
+
+                if( uxLastMinQueueSpace != uxCurrentCount )
+                {
+                    /* The logging produced below may be helpful
+                     * while tuning +TCP: see how many buffers are in use. */
+                    uxLastMinQueueSpace = uxCurrentCount;
+                    FreeRTOS_printf( ( "Queue space: lowest %lu\n", uxCurrentCount ) );
+                }
             }
-        }
         #endif /* ipconfigCHECK_IP_QUEUE_SPACE */
     }
 /*-----------------------------------------------------------*/

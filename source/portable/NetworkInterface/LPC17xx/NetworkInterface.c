@@ -129,9 +129,9 @@ BaseType_t xNetworkInterfaceOutput( NetworkBufferDescriptor_t * const pxNetworkB
 {
     BaseType_t xReturn = pdFAIL;
     int32_t x;
+
     extern void EMAC_StartTransmitNextBuffer( uint32_t ulLength );
     extern void EMAC_SetNextPacketToSend( uint8_t * pucBuffer );
-
 
     /* Attempt to obtain access to a Tx buffer. */
     for( x = 0; x < niMAX_TX_ATTEMPTS; x++ )

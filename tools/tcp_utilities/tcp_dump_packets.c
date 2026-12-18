@@ -78,7 +78,7 @@
 
 /* A macro to add a type, both as a numeric value, as well as a string. */
     #define ADD_TYPE( FLAGS ) \
-    vAddType( flag_ ## FLAGS, # FLAGS )
+        vAddType( flag_ ## FLAGS, # FLAGS )
 
 /*-----------------------------------------------------------*/
 
@@ -405,9 +405,9 @@
                 break;
 
                 #if ( ipconfigUSE_IPv6 != 0 )
-                    case ipPROTOCOL_ICMP_IPv6:
-                        ADD_TYPE( ICMP6 );
-                        break;
+                        case ipPROTOCOL_ICMP_IPv6:
+                            ADD_TYPE( ICMP6 );
+                            break;
                 #endif
 
             case ipPROTOCOL_UDP:
@@ -429,31 +429,31 @@
                 break;
 
                 #if ipconfigUSE_TCP == 1
-                    case ipPROTOCOL_TCP:
-                        ADD_TYPE( TCP );
-                        usSourcePort = pxProtocolHeaders->xTCPHeader.usSourcePort;
-                        usDestinationPort = pxProtocolHeaders->xTCPHeader.usDestinationPort;
+                        case ipPROTOCOL_TCP:
+                            ADD_TYPE( TCP );
+                            usSourcePort = pxProtocolHeaders->xTCPHeader.usSourcePort;
+                            usDestinationPort = pxProtocolHeaders->xTCPHeader.usDestinationPort;
 
-                        if( ( pxProtocolHeaders->xTCPHeader.ucTCPFlags & tcpTCP_FLAG_SYN ) != 0u )
-                        {
-                            ADD_TYPE( SYN );
-                        }
+                            if( ( pxProtocolHeaders->xTCPHeader.ucTCPFlags & tcpTCP_FLAG_SYN ) != 0u )
+                            {
+                                ADD_TYPE( SYN );
+                            }
 
-                        if( ( pxProtocolHeaders->xTCPHeader.ucTCPFlags & tcpTCP_FLAG_FIN ) != 0u )
-                        {
-                            ADD_TYPE( FIN );
-                        }
+                            if( ( pxProtocolHeaders->xTCPHeader.ucTCPFlags & tcpTCP_FLAG_FIN ) != 0u )
+                            {
+                                ADD_TYPE( FIN );
+                            }
 
-                        if( ( pxProtocolHeaders->xTCPHeader.ucTCPFlags & tcpTCP_FLAG_RST ) != 0u )
-                        {
-                            ADD_TYPE( RST );
-                        }
+                            if( ( pxProtocolHeaders->xTCPHeader.ucTCPFlags & tcpTCP_FLAG_RST ) != 0u )
+                            {
+                                ADD_TYPE( RST );
+                            }
 
-                        if( ( pxProtocolHeaders->xTCPHeader.ucTCPFlags & tcpTCP_FLAG_ACK ) != 0u )
-                        {
-                            ADD_TYPE( ACK );
-                        }
-                        break;
+                            if( ( pxProtocolHeaders->xTCPHeader.ucTCPFlags & tcpTCP_FLAG_ACK ) != 0u )
+                            {
+                                ADD_TYPE( ACK );
+                            }
+                            break;
                 #endif /* if ipconfigUSE_TCP == 1 */
         }
     }
@@ -512,10 +512,10 @@
                 break;
 
                 #if ( ipconfigUSE_IPv6 != 0 )
-                    case ipIPv6_FRAME_TYPE:
-                        ADD_TYPE( FRAME_6 );
-                        vAddProtocolTags( pucBuffer, 6 );
-                        break;
+                        case ipIPv6_FRAME_TYPE:
+                            ADD_TYPE( FRAME_6 );
+                            vAddProtocolTags( pucBuffer, 6 );
+                            break;
                 #endif
             default:
                 /* No other packet types are handled.  Nothing to do. */
