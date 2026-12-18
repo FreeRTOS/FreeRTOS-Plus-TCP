@@ -14,6 +14,7 @@ Changes between FreeRTOS-plus-TCP V4.4.3 and V4.4.2 released December 18, 2026:
 	  (#1406). NetBIOS name service is IPv4 only. xProcessReceivedUDPPacket_IPv6()
 	  now drops such frames like traffic to any other unbound port, and
 	  ulNBNSHandlePacket() ignores frames that are not IPv4.
+	  We thank Eugen Podrug of Aftermath Labs for reporting this issue.
 	+ Flush a deferred socket close before the TCP timer walk (#1405).
 	  xTCPTimerCheck() now calls vSocketCloseNextTime( NULL ) before it walks
 	  xBoundTCPSocketsList, so a pending close can no longer modify the list
