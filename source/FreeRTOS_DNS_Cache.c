@@ -269,18 +269,18 @@
 
                 switch( pxIP->xIs_IPv6 )
                 {
-                    #if ( ipconfigUSE_IPv6 != 0 )
+                #if ( ipconfigUSE_IPv6 != 0 )
                         case pdTRUE:
                             ( void ) memcpy( xAddress.xIP_IPv6.ucBytes, pxIP->xIPAddress.xIP_IPv6.ucBytes, ipSIZE_OF_IPv6_ADDRESS );
                             xFamily = FREERTOS_AF_INET6;
                             break;
-                    #endif /* if ( ipconfigUSE_IPv6 != 0 ) */
+                #endif /* if ( ipconfigUSE_IPv6 != 0 ) */
 
-                    #if ( ipconfigUSE_IPv4 != 0 )
+                #if ( ipconfigUSE_IPv4 != 0 )
                         case pdFALSE:
                             xAddress.ulIP_IPv4 = pxIP->xIPAddress.ulIP_IPv4;
                             break;
-                    #endif /* if ( ipconfigUSE_IPv4 != 0 ) */
+                #endif /* if ( ipconfigUSE_IPv4 != 0 ) */
 
                     default:
                         /* MISRA 16.4 Compliance */
@@ -503,20 +503,20 @@
 
             switch( pxAddresses->xIs_IPv6 ) /* LCOV_EXCL_BR_LINE - xIs_IPv6 is always either pdFALSE or pdTRUE. */
             {
-                #if ( ipconfigUSE_IPv4 != 0 )
+            #if ( ipconfigUSE_IPv4 != 0 )
                     case pdFALSE:
                        {
                            const uint8_t * ucBytes = ( const uint8_t * ) &( pxAddresses->xIPAddress.ulIP_IPv4 );
                            pxNewAddress = pxNew_AddrInfo( xDNSCache[ uxIndex ].pcName, FREERTOS_AF_INET4, ucBytes );
                        }
                        break;
-                #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+            #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-                #if ( ipconfigUSE_IPv6 != 0 )
+            #if ( ipconfigUSE_IPv6 != 0 )
                     case pdTRUE:
                         pxNewAddress = pxNew_AddrInfo( xDNSCache[ uxIndex ].pcName, FREERTOS_AF_INET6, pxAddresses->xIPAddress.xIP_IPv6.ucBytes );
                         break;
-                #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+            #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
                 default: /* LCOV_EXCL_LINE - xIs_IPv6 is always either pdFALSE or FREERTOS_AF_INET6. */
                     /* MISRA 16.4 Compliance */
@@ -555,7 +555,7 @@
 
         switch( xFamily )
         {
-            #if ( ipconfigUSE_IPv4 != 0 )
+        #if ( ipconfigUSE_IPv4 != 0 )
                 case FREERTOS_AF_INET:
                    {
                        BaseType_t xFound;
@@ -578,9 +578,9 @@
                        }
                    }
                    break;
-            #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+        #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-            #if ( ipconfigUSE_IPv6 != 0 )
+        #if ( ipconfigUSE_IPv6 != 0 )
                 case FREERTOS_AF_INET6:
                    {
                        BaseType_t xFound;
@@ -603,7 +603,7 @@
                        }
                    }
                    break;
-            #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+        #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
             default:
                 /* MISRA 16.4 Compliance */
@@ -643,25 +643,25 @@
 
                         switch( pxRow->xAddresses[ 0 ].xIs_IPv6 )
                         {
-                            /* The first entry determines the type of row:
-                             * either IPv4 or IPv6. */
-                            #if ( ipconfigUSE_IPv4 != 0 )
+                        /* The first entry determines the type of row:
+                         * either IPv4 or IPv6. */
+                        #if ( ipconfigUSE_IPv4 != 0 )
                                 case pdFALSE:
                                     ( void ) FreeRTOS_inet_ntop( FREERTOS_AF_INET4,
                                                                  ( const void * ) &( pxRow->xAddresses[ xSubEntry ].xIPAddress.ulIP_IPv4 ),
                                                                  pcAddress,
                                                                  sizeof( pcAddress ) );
                                     break;
-                            #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+                        #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-                            #if ( ipconfigUSE_IPv6 != 0 )
+                        #if ( ipconfigUSE_IPv6 != 0 )
                                 case pdTRUE:
                                     ( void ) FreeRTOS_inet_ntop( FREERTOS_AF_INET6,
                                                                  ( const void * ) pxRow->xAddresses[ xSubEntry ].xIPAddress.xIP_IPv6.ucBytes,
                                                                  pcAddress,
                                                                  sizeof( pcAddress ) );
                                     break;
-                            #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+                        #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
                             default:
                                 /* MISRA 16.4 Compliance */

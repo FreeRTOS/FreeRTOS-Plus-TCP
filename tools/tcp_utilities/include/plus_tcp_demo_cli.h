@@ -27,34 +27,34 @@
 
 #ifndef PLUS_TCP_DEMO_CLI_H
 
-    #if __cplusplus
+#if __cplusplus
     extern "C" {
-    #endif
+#endif
 
 /*
  * Handle a CLI command.
  * Returns zero when the command was recognised and handled.
  */
-    BaseType_t xHandleTestingCommand( char * pcBuffer,
-                                      size_t uxBufferSize );
+BaseType_t xHandleTestingCommand( char * pcBuffer,
+                                  size_t uxBufferSize );
 
 /*
  * Do the regular checks.
  */
-    void xHandleTesting( void );
+void xHandleTesting( void );
 
 /*
  * Show all properties of an end-point.
  */
-    void showEndPoint( NetworkEndPoint_t * pxEndPoint );
+void showEndPoint( NetworkEndPoint_t * pxEndPoint );
 
 /*/ * 'xServerSemaphore' should be declared in main.c * / */
 /*extern SemaphoreHandle_t xServerSemaphore; */
 
-    #if __cplusplus
-}         /* extern "C" */
-    #endif
+#if __cplusplus
+    }     /* extern "C" */
+#endif
 
-    extern int verboseLevel;
+extern int verboseLevel;
 
 #endif /* PLUS_TCP_DEMO_CLI_H */

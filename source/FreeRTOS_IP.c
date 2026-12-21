@@ -277,19 +277,19 @@ static void prvProcessIPEventsAndTimers( void )
     }
 
     #if ( ipconfigCHECK_IP_QUEUE_SPACE != 0 )
-    {
-        if( xReceivedEvent.eEventType != eNoEvent )
         {
-            UBaseType_t uxCount;
-
-            uxCount = uxQueueSpacesAvailable( xNetworkEventQueue );
-
-            if( uxQueueMinimumSpace > uxCount )
+            if( xReceivedEvent.eEventType != eNoEvent )
             {
-                uxQueueMinimumSpace = uxCount;
+                UBaseType_t uxCount;
+
+                uxCount = uxQueueSpacesAvailable( xNetworkEventQueue );
+
+                if( uxQueueMinimumSpace > uxCount )
+                {
+                    uxQueueMinimumSpace = uxCount;
+                }
             }
         }
-    }
     #endif /* ipconfigCHECK_IP_QUEUE_SPACE */
 
     iptraceNETWORK_EVENT_RECEIVED( xReceivedEvent.eEventType );
@@ -342,23 +342,23 @@ static void prvProcessIPEventsAndTimers( void )
 
             switch( pxSocket->bits.bIsIPv6 ) /* LCOV_EXCL_BR_LINE */
             {
-                #if ( ipconfigUSE_IPv4 != 0 )
+            #if ( ipconfigUSE_IPv4 != 0 )
                     case ipFALSE_BOOL:
                         xAddress.sin_family = FREERTOS_AF_INET;
                         xAddress.sin_address.ulIP_IPv4 = FreeRTOS_htonl( pxSocket->xLocalAddress.ulIP_IPv4 );
                         /* 'ulLocalAddress' will be set again by vSocketBind(). */
                         pxSocket->xLocalAddress.ulIP_IPv4 = 0;
                         break;
-                #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+            #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-                #if ( ipconfigUSE_IPv6 != 0 )
+            #if ( ipconfigUSE_IPv6 != 0 )
                     case ipTRUE_BOOL:
                         xAddress.sin_family = FREERTOS_AF_INET6;
                         ( void ) memcpy( xAddress.sin_address.xIP_IPv6.ucBytes, pxSocket->xLocalAddress.xIP_IPv6.ucBytes, sizeof( xAddress.sin_address.xIP_IPv6.ucBytes ) );
                         /* 'ulLocalAddress' will be set again by vSocketBind(). */
                         ( void ) memset( pxSocket->xLocalAddress.xIP_IPv6.ucBytes, 0, sizeof( pxSocket->xLocalAddress.xIP_IPv6.ucBytes ) );
                         break;
-                #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+            #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
                 default:
                     /* MISRA 16.4 Compliance */
@@ -404,23 +404,22 @@ static void prvProcessIPEventsAndTimers( void )
              * vSocketSelect() will check which sockets actually have an event
              * and update the socket field xSocketBits. */
             #if ( ipconfigSUPPORT_SELECT_FUNCTION == 1 )
-            #if ( ipconfigSELECT_USES_NOTIFY != 0 )
-                {
-                    SocketSelectMessage_t * pxMessage = ( ( SocketSelectMessage_t * ) xReceivedEvent.pvData );
-                    vSocketSelect( pxMessage->pxSocketSet );
-                    ( void ) xTaskNotifyGive( pxMessage->xTaskhandle );
-                }
-            #else
-                {
-                    vSocketSelect( ( ( SocketSelect_t * ) xReceivedEvent.pvData ) );
-                }
-            #endif /* ( ipconfigSELECT_USES_NOTIFY != 0 ) */
+                #if ( ipconfigSELECT_USES_NOTIFY != 0 )
+                   {
+                       SocketSelectMessage_t * pxMessage = ( ( SocketSelectMessage_t * ) xReceivedEvent.pvData );
+                       vSocketSelect( pxMessage->pxSocketSet );
+                       ( void ) xTaskNotifyGive( pxMessage->xTaskhandle );
+                   }
+                #else
+                    {
+                        vSocketSelect( ( ( SocketSelect_t * ) xReceivedEvent.pvData ) );
+                    }
+                #endif /* ( ipconfigSELECT_USES_NOTIFY != 0 ) */
             #endif /* ipconfigSUPPORT_SELECT_FUNCTION == 1 */
             break;
 
         case eSocketSignalEvent:
             #if ( ipconfigSUPPORT_SIGNALS != 0 )
-
                 /* Some task wants to signal the user of this socket in
                  * order to interrupt a call to recv() or a call to select(). */
                 ( void ) FreeRTOS_SignalSocket( ( Socket_t ) xReceivedEvent.pvData );
@@ -429,7 +428,6 @@ static void prvProcessIPEventsAndTimers( void )
 
         case eTCPTimerEvent:
             #if ( ipconfigUSE_TCP == 1 )
-
                 /* Simply mark the TCP timer as expired so it gets processed
                  * the next time prvCheckNetworkTimers() is called. */
                 vIPSetTCPTimerExpiredState( pdTRUE );
@@ -463,13 +461,13 @@ static void prvProcessIPEventsAndTimers( void )
 
         case eSocketSetDeleteEvent:
             #if ( ipconfigSUPPORT_SELECT_FUNCTION == 1 )
-            {
-                SocketSelect_t * pxSocketSet = ( SocketSelect_t * ) ( xReceivedEvent.pvData );
+               {
+                   SocketSelect_t * pxSocketSet = ( SocketSelect_t * ) ( xReceivedEvent.pvData );
 
-                iptraceMEM_STATS_DELETE( pxSocketSet );
-                vEventGroupDelete( pxSocketSet->xSelectGroup );
-                vPortFree( ( void * ) pxSocketSet );
-            }
+                   iptraceMEM_STATS_DELETE( pxSocketSet );
+                   vEventGroupDelete( pxSocketSet->xSelectGroup );
+                   vPortFree( ( void * ) pxSocketSet );
+               }
             #endif /* ipconfigSUPPORT_SELECT_FUNCTION == 1 */
             break;
 
@@ -512,10 +510,10 @@ static void prvIPTask_Initialise( void )
     }
 
     #if ( ipconfigUSE_TCP == 1 )
-    {
-        /* Initialise the TCP timer. */
-        vTCPTimerReload( pdMS_TO_TICKS( ipTCP_TIMER_PERIOD_MS ) );
-    }
+        {
+            /* Initialise the TCP timer. */
+            vTCPTimerReload( pdMS_TO_TICKS( ipTCP_TIMER_PERIOD_MS ) );
+        }
     #endif
 
     #if ipconfigIS_ENABLED( ipconfigUSE_IPv4 )
@@ -529,18 +527,18 @@ static void prvIPTask_Initialise( void )
     #endif
 
     #if ( ( ipconfigDNS_USE_CALLBACKS != 0 ) && ( ipconfigUSE_DNS != 0 ) )
-    {
-        /* The following function is declared in FreeRTOS_DNS.c and 'private' to
-         * this library */
-        vDNSInitialise();
-    }
+        {
+            /* The following function is declared in FreeRTOS_DNS.c and 'private' to
+             * this library */
+            vDNSInitialise();
+        }
     #endif /* ( ipconfigDNS_USE_CALLBACKS != 0 ) && ( ipconfigUSE_DNS != 0 ) */
 
     #if ( ( ipconfigUSE_DNS_CACHE != 0 ) && ( ipconfigUSE_DNS != 0 ) )
-    {
-        /* Clear the DNS cache once only. */
-        FreeRTOS_dnsclear();
-    }
+        {
+            /* Clear the DNS cache once only. */
+            FreeRTOS_dnsclear();
+        }
     #endif /* ( ( ipconfigUSE_DNS_CACHE != 0 ) && ( ipconfigUSE_DNS != 0 ) ) */
 
     /* Initialisation is complete and events can now be processed. */
@@ -596,31 +594,31 @@ static void prvCallDHCP_RA_Handler( NetworkEndPoint_t * pxEndPoint )
     #endif
     /* The DHCP state machine needs processing. */
     #if ( ipconfigUSE_DHCP == 1 )
-    {
-        if( ( pxEndPoint->bits.bWantDHCP != pdFALSE_UNSIGNED ) && ( xIsIPv6 == pdFALSE ) )
         {
-            /* Process DHCP messages for a given end-point. */
-            vDHCPProcess( pdFALSE, pxEndPoint );
+            if( ( pxEndPoint->bits.bWantDHCP != pdFALSE_UNSIGNED ) && ( xIsIPv6 == pdFALSE ) )
+            {
+                /* Process DHCP messages for a given end-point. */
+                vDHCPProcess( pdFALSE, pxEndPoint );
+            }
         }
-    }
     #endif /* ipconfigUSE_DHCP */
     #if ( ( ipconfigUSE_DHCPv6 == 1 ) && ( ipconfigUSE_IPv6 != 0 ) )
-    {
-        if( ( xIsIPv6 == pdTRUE ) && ( pxEndPoint->bits.bWantDHCP != pdFALSE_UNSIGNED ) )
         {
-            /* Process DHCPv6 messages for a given end-point. */
-            vDHCPv6Process( pdFALSE, pxEndPoint );
+            if( ( xIsIPv6 == pdTRUE ) && ( pxEndPoint->bits.bWantDHCP != pdFALSE_UNSIGNED ) )
+            {
+                /* Process DHCPv6 messages for a given end-point. */
+                vDHCPv6Process( pdFALSE, pxEndPoint );
+            }
         }
-    }
     #endif /* ipconfigUSE_DHCPv6 */
     #if ( ( ipconfigUSE_RA == 1 ) && ( ipconfigUSE_IPv6 != 0 ) )
-    {
-        if( ( xIsIPv6 == pdTRUE ) && ( pxEndPoint->bits.bWantRA != pdFALSE_UNSIGNED ) )
         {
-            /* Process RA messages for a given end-point. */
-            vRAProcess( pdFALSE, pxEndPoint );
+            if( ( xIsIPv6 == pdTRUE ) && ( pxEndPoint->bits.bWantRA != pdFALSE_UNSIGNED ) )
+            {
+                /* Process RA messages for a given end-point. */
+                vRAProcess( pdFALSE, pxEndPoint );
+            }
         }
-    }
     #endif /* ( ( ipconfigUSE_RA == 1 ) && ( ipconfigUSE_IPv6 != 0 ) ) */
 
     /* Mention pxEndPoint and xIsIPv6 in case they have not been used. */
@@ -659,15 +657,15 @@ void vIPNetworkUpCalls( struct xNetworkEndPoint * pxEndPoint )
     pxEndPoint->bits.bEndPointUp = ipTRUE_BOOL;
 
     #if ( ipconfigUSE_NETWORK_EVENT_HOOK == 1 )
-    #if ( ipconfigIPv4_BACKWARD_COMPATIBLE == 1 )
-        {
-            vApplicationIPNetworkEventHook( eNetworkUp );
-        }
-    #else
-        {
-            vApplicationIPNetworkEventHook_Multi( eNetworkUp, pxEndPoint );
-        }
-    #endif
+        #if ( ipconfigIPv4_BACKWARD_COMPATIBLE == 1 )
+            {
+                vApplicationIPNetworkEventHook( eNetworkUp );
+            }
+        #else
+            {
+                vApplicationIPNetworkEventHook_Multi( eNetworkUp, pxEndPoint );
+            }
+        #endif
     #endif /* ipconfigUSE_NETWORK_EVENT_HOOK */
 
     /* Set remaining time to 0 so it will become active immediately. */
@@ -695,39 +693,39 @@ void vIPNetworkUpCalls( struct xNetworkEndPoint * pxEndPoint )
 static void prvHandleEthernetPacket( NetworkBufferDescriptor_t * pxBuffer )
 {
     #if ( ipconfigUSE_LINKED_RX_MESSAGES == 0 )
-    {
-        /* When ipconfigUSE_LINKED_RX_MESSAGES is set to 0 then only one
-         * buffer will be sent at a time.  This is the default way for +TCP to pass
-         * messages from the MAC to the TCP/IP stack. */
-        if( pxBuffer != NULL )
         {
-            prvProcessEthernetPacket( pxBuffer );
+            /* When ipconfigUSE_LINKED_RX_MESSAGES is set to 0 then only one
+             * buffer will be sent at a time.  This is the default way for +TCP to pass
+             * messages from the MAC to the TCP/IP stack. */
+            if( pxBuffer != NULL )
+            {
+                prvProcessEthernetPacket( pxBuffer );
+            }
         }
-    }
     #else /* ipconfigUSE_LINKED_RX_MESSAGES */
-    {
-        NetworkBufferDescriptor_t * pxNextBuffer;
-
-        /* An optimisation that is useful when there is high network traffic.
-         * Instead of passing received packets into the IP task one at a time the
-         * network interface can chain received packets together and pass them into
-         * the IP task in one go.  The packets are chained using the pxNextBuffer
-         * member.  The loop below walks through the chain processing each packet
-         * in the chain in turn. */
-
-        /* While there is another packet in the chain. */
-        while( pxBuffer != NULL )
         {
-            /* Store a pointer to the buffer after pxBuffer for use later on. */
-            pxNextBuffer = pxBuffer->pxNextBuffer;
+            NetworkBufferDescriptor_t * pxNextBuffer;
 
-            /* Make it NULL to avoid using it later on. */
-            pxBuffer->pxNextBuffer = NULL;
+            /* An optimisation that is useful when there is high network traffic.
+             * Instead of passing received packets into the IP task one at a time the
+             * network interface can chain received packets together and pass them into
+             * the IP task in one go.  The packets are chained using the pxNextBuffer
+             * member.  The loop below walks through the chain processing each packet
+             * in the chain in turn. */
 
-            prvProcessEthernetPacket( pxBuffer );
-            pxBuffer = pxNextBuffer;
+            /* While there is another packet in the chain. */
+            while( pxBuffer != NULL )
+            {
+                /* Store a pointer to the buffer after pxBuffer for use later on. */
+                pxNextBuffer = pxBuffer->pxNextBuffer;
+
+                /* Make it NULL to avoid using it later on. */
+                pxBuffer->pxNextBuffer = NULL;
+
+                prvProcessEthernetPacket( pxBuffer );
+                pxBuffer = pxNextBuffer;
+            }
         }
-    }
     #endif /* ipconfigUSE_LINKED_RX_MESSAGES */
 }
 /*-----------------------------------------------------------*/
@@ -878,17 +876,17 @@ void * FreeRTOS_GetUDPPayloadBuffer_Multi( size_t uxRequestedSizeBytes,
 
     switch( ucIPType ) /* LCOV_EXCL_BR_LINE */
     {
-        #if ( ipconfigUSE_IPv4 != 0 )
+    #if ( ipconfigUSE_IPv4 != 0 )
             case ipTYPE_IPv4:
                 uxPayloadOffset = sizeof( UDPPacket_t );
                 break;
-        #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+    #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-        #if ( ipconfigUSE_IPv6 != 0 )
+    #if ( ipconfigUSE_IPv6 != 0 )
             case ipTYPE_IPv6:
                 uxPayloadOffset = sizeof( UDPPacket_IPv6_t );
                 break;
-        #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+    #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
         default:
             /* Shouldn't reach here. */
@@ -953,9 +951,9 @@ void * FreeRTOS_GetUDPPayloadBuffer_Multi( size_t uxRequestedSizeBytes,
         ( void ) pxFillInterfaceDescriptor( 0, &( xInterfaces[ 0 ] ) );
         FreeRTOS_FillEndPoint( &( xInterfaces[ 0 ] ), &( xEndPoints[ 0 ] ), ucIPAddress, ucNetMask, ucGatewayAddress, ucDNSServerAddress, ucMACAddress );
         #if ( ipconfigUSE_DHCP != 0 )
-        {
-            xEndPoints[ 0 ].bits.bWantDHCP = pdTRUE;
-        }
+            {
+                xEndPoints[ 0 ].bits.bWantDHCP = pdTRUE;
+            }
         #endif /* ipconfigUSE_DHCP */
         return FreeRTOS_IPInit_Multi();
     }
@@ -980,30 +978,30 @@ BaseType_t FreeRTOS_IPInit_Multi( void )
 
     /* Attempt to create the queue used to communicate with the IP task. */
     #if ( configSUPPORT_STATIC_ALLOCATION == 1 )
-    {
-        static StaticQueue_t xNetworkEventStaticQueue;
-        static uint8_t ucNetworkEventQueueStorageArea[ ipconfigEVENT_QUEUE_LENGTH * sizeof( IPStackEvent_t ) ];
-        xNetworkEventQueue = xQueueCreateStatic( ipconfigEVENT_QUEUE_LENGTH,
-                                                 sizeof( IPStackEvent_t ),
-                                                 ucNetworkEventQueueStorageArea,
-                                                 &xNetworkEventStaticQueue );
-    }
+        {
+            static StaticQueue_t xNetworkEventStaticQueue;
+            static uint8_t ucNetworkEventQueueStorageArea[ ipconfigEVENT_QUEUE_LENGTH * sizeof( IPStackEvent_t ) ];
+            xNetworkEventQueue = xQueueCreateStatic( ipconfigEVENT_QUEUE_LENGTH,
+                                                     sizeof( IPStackEvent_t ),
+                                                     ucNetworkEventQueueStorageArea,
+                                                     &xNetworkEventStaticQueue );
+        }
     #else
-    {
-        xNetworkEventQueue = xQueueCreate( ipconfigEVENT_QUEUE_LENGTH, sizeof( IPStackEvent_t ) );
-        configASSERT( xNetworkEventQueue != NULL );
-    }
+        {
+            xNetworkEventQueue = xQueueCreate( ipconfigEVENT_QUEUE_LENGTH, sizeof( IPStackEvent_t ) );
+            configASSERT( xNetworkEventQueue != NULL );
+        }
     #endif /* configSUPPORT_STATIC_ALLOCATION */
 
     if( xNetworkEventQueue != NULL )
     {
         #if ( configQUEUE_REGISTRY_SIZE > 0 )
-        {
-            /* A queue registry is normally used to assist a kernel aware
-             * debugger.  If one is in use then it will be helpful for the debugger
-             * to show information about the network event queue. */
-            vQueueAddToRegistry( xNetworkEventQueue, "NetEvnt" );
-        }
+            {
+                /* A queue registry is normally used to assist a kernel aware
+                 * debugger.  If one is in use then it will be helpful for the debugger
+                 * to show information about the network event queue. */
+                vQueueAddToRegistry( xNetworkEventQueue, "NetEvnt" );
+            }
         #endif /* configQUEUE_REGISTRY_SIZE */
 
         if( xNetworkBuffersInitialise() == pdPASS )
@@ -1013,60 +1011,60 @@ BaseType_t FreeRTOS_IPInit_Multi( void )
 
             /* Create the task that processes Ethernet and stack events. */
             #if ( configSUPPORT_STATIC_ALLOCATION == 1 )
-            {
-                static StaticTask_t xIPTaskBuffer;
-                static StackType_t xIPTaskStack[ ipconfigIP_TASK_STACK_SIZE_WORDS ];
-                #if ( ipconfigIP_TASK_AFFINITY > 0 )
                 {
-                    xIPTaskHandle = xTaskCreateStaticAffinitySet( &prvIPTask,
-                                                                  "IP-Task",
-                                                                  ipconfigIP_TASK_STACK_SIZE_WORDS,
-                                                                  NULL,
-                                                                  ipconfigIP_TASK_PRIORITY,
-                                                                  xIPTaskStack,
-                                                                  &xIPTaskBuffer,
-                                                                  ipconfigIP_TASK_AFFINITY );
-                }
-                #else /* if ( ipconfigIP_TASK_AFFINITY ) */
-                {
-                    xIPTaskHandle = xTaskCreateStatic( &prvIPTask,
-                                                       "IP-Task",
-                                                       ipconfigIP_TASK_STACK_SIZE_WORDS,
-                                                       NULL,
-                                                       ipconfigIP_TASK_PRIORITY,
-                                                       xIPTaskStack,
-                                                       &xIPTaskBuffer );
-                }
-                #endif /* ipconfigIP_TASK_AFFINITY */
+                    static StaticTask_t xIPTaskBuffer;
+                    static StackType_t xIPTaskStack[ ipconfigIP_TASK_STACK_SIZE_WORDS ];
+                    #if ( ipconfigIP_TASK_AFFINITY > 0 )
+                        {
+                            xIPTaskHandle = xTaskCreateStaticAffinitySet( &prvIPTask,
+                                                                          "IP-Task",
+                                                                          ipconfigIP_TASK_STACK_SIZE_WORDS,
+                                                                          NULL,
+                                                                          ipconfigIP_TASK_PRIORITY,
+                                                                          xIPTaskStack,
+                                                                          &xIPTaskBuffer,
+                                                                          ipconfigIP_TASK_AFFINITY );
+                        }
+                    #else /* if ( ipconfigIP_TASK_AFFINITY ) */
+                        {
+                            xIPTaskHandle = xTaskCreateStatic( &prvIPTask,
+                                                               "IP-Task",
+                                                               ipconfigIP_TASK_STACK_SIZE_WORDS,
+                                                               NULL,
+                                                               ipconfigIP_TASK_PRIORITY,
+                                                               xIPTaskStack,
+                                                               &xIPTaskBuffer );
+                        }
+                    #endif /* ipconfigIP_TASK_AFFINITY */
 
-                if( xIPTaskHandle != NULL )
-                {
-                    xReturn = pdTRUE;
+                    if( xIPTaskHandle != NULL )
+                    {
+                        xReturn = pdTRUE;
+                    }
                 }
-            }
             #else /* if ( configSUPPORT_STATIC_ALLOCATION == 1 ) */
-            {
-                #if ( ipconfigIP_TASK_AFFINITY > 0 )
                 {
-                    xReturn = xTaskCreateAffinitySet( &prvIPTask,
-                                                      "IP-task",
-                                                      ipconfigIP_TASK_STACK_SIZE_WORDS,
-                                                      NULL,
-                                                      ipconfigIP_TASK_PRIORITY,
-                                                      ipconfigIP_TASK_AFFINITY,
-                                                      &( xIPTaskHandle ) );
+                    #if ( ipconfigIP_TASK_AFFINITY > 0 )
+                        {
+                            xReturn = xTaskCreateAffinitySet( &prvIPTask,
+                                                              "IP-task",
+                                                              ipconfigIP_TASK_STACK_SIZE_WORDS,
+                                                              NULL,
+                                                              ipconfigIP_TASK_PRIORITY,
+                                                              ipconfigIP_TASK_AFFINITY,
+                                                              &( xIPTaskHandle ) );
+                        }
+                    #else /* if ( ipconfigIP_TASK_AFFINITY ) */
+                        {
+                            xReturn = xTaskCreate( &prvIPTask,
+                                                   "IP-task",
+                                                   ipconfigIP_TASK_STACK_SIZE_WORDS,
+                                                   NULL,
+                                                   ipconfigIP_TASK_PRIORITY,
+                                                   &( xIPTaskHandle ) );
+                        }
+                    #endif /* ipconfigIP_TASK_AFFINITY */
                 }
-                #else /* if ( ipconfigIP_TASK_AFFINITY ) */
-                {
-                    xReturn = xTaskCreate( &prvIPTask,
-                                           "IP-task",
-                                           ipconfigIP_TASK_STACK_SIZE_WORDS,
-                                           NULL,
-                                           ipconfigIP_TASK_PRIORITY,
-                                           &( xIPTaskHandle ) );
-                }
-                #endif /* ipconfigIP_TASK_AFFINITY */
-            }
             #endif /* configSUPPORT_STATIC_ALLOCATION */
         }
         else
@@ -1449,22 +1447,22 @@ BaseType_t xSendEventStructToIPTask( const IPStackEvent_t * pxEvent,
         xSendMessage = pdTRUE;
 
         #if ( ipconfigUSE_TCP == 1 )
-        {
-            if( pxEvent->eEventType == eTCPTimerEvent )
             {
-                /* TCP timer events are sent to wake the timer task when
-                 * xTCPTimer has expired, but there is no point sending them if the
-                 * IP task is already awake processing other message. */
-                vIPSetTCPTimerExpiredState( pdTRUE );
-
-                if( uxQueueMessagesWaiting( xNetworkEventQueue ) != 0U )
+                if( pxEvent->eEventType == eTCPTimerEvent )
                 {
-                    /* Not actually going to send the message but this is not a
-                     * failure as the message didn't need to be sent. */
-                    xSendMessage = pdFALSE;
+                    /* TCP timer events are sent to wake the timer task when
+                     * xTCPTimer has expired, but there is no point sending them if the
+                     * IP task is already awake processing other message. */
+                    vIPSetTCPTimerExpiredState( pdTRUE );
+
+                    if( uxQueueMessagesWaiting( xNetworkEventQueue ) != 0U )
+                    {
+                        /* Not actually going to send the message but this is not a
+                         * failure as the message didn't need to be sent. */
+                        xSendMessage = pdFALSE;
+                    }
                 }
             }
-        }
         #endif /* ipconfigUSE_TCP */
 
         if( xSendMessage != pdFALSE )
@@ -1574,7 +1572,6 @@ eFrameProcessingResult_t eConsiderFrameForProcessing( const uint8_t * const pucE
         {
             /* The frame is an unsupported Ethernet II type */
             #if ipconfigIS_ENABLED( ipconfigPROCESS_CUSTOM_ETHERNET_FRAMES )
-
                 /* Processing custom Ethernet frames is enabled. No need for any further testing.
                  * Accept the frame whether it's a unicast, multicast, or broadcast. */
                 eReturn = eProcessBuffer;
@@ -1726,7 +1723,7 @@ static void prvProcessEthernetPacket( NetworkBufferDescriptor_t * const pxNetwor
             /* Interpret the received Ethernet packet. */
             switch( pxEthernetHeader->usFrameType )
             {
-                #if ( ipconfigUSE_IPv4 != 0 )
+            #if ( ipconfigUSE_IPv4 != 0 )
                     case ipARP_FRAME_TYPE:
 
                         /* The Ethernet frame contains an ARP packet. */
@@ -1742,7 +1739,7 @@ static void prvProcessEthernetPacket( NetworkBufferDescriptor_t * const pxNetwor
                             eReturned = eReleaseBuffer;
                         }
                         break;
-                #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+            #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
                 case ipIPv4_FRAME_TYPE:
                 case ipIPv6_FRAME_TYPE:
@@ -1991,7 +1988,7 @@ static eFrameProcessingResult_t prvProcessIPPacket( const IPPacket_t * pxIPPacke
 
     switch( pxIPPacket->xEthernetHeader.usFrameType )
     {
-        #if ( ipconfigUSE_IPv6 != 0 )
+    #if ( ipconfigUSE_IPv6 != 0 )
             case ipIPv6_FRAME_TYPE:
 
                 if( pxNetworkBuffer->xDataLength < sizeof( IPPacket_IPv6_t ) )
@@ -2019,9 +2016,9 @@ static eFrameProcessingResult_t prvProcessIPPacket( const IPPacket_t * pxIPPacke
                     pxNetworkBuffer->pucEthernetBuffer[ 0 - ( BaseType_t ) ipIP_TYPE_OFFSET ] = pxIPHeader_IPv6->ucVersionTrafficClass;
                 }
                 break;
-        #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+    #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
-        #if ( ipconfigUSE_IPv4 != 0 )
+    #if ( ipconfigUSE_IPv4 != 0 )
             case ipIPv4_FRAME_TYPE:
                {
                    size_t uxLength = ( size_t ) pxIPHeader->ucVersionHeaderLength;
@@ -2052,7 +2049,7 @@ static eFrameProcessingResult_t prvProcessIPPacket( const IPPacket_t * pxIPPacke
 
                    break;
                }
-        #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+    #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
         default:
             eReturn = eReleaseBuffer;
@@ -2071,7 +2068,7 @@ static eFrameProcessingResult_t prvProcessIPPacket( const IPPacket_t * pxIPPacke
         /* Case default is never toggled because eReturn is not eProcessBuffer in previous step. */
         switch( pxIPPacket->xEthernetHeader.usFrameType ) /* LCOV_EXCL_BR_LINE */
         {
-            #if ( ipconfigUSE_IPv4 != 0 )
+        #if ( ipconfigUSE_IPv4 != 0 )
                 case ipIPv4_FRAME_TYPE:
 
                     if( uxHeaderLength > ipSIZE_OF_IPv4_HEADER )
@@ -2081,9 +2078,9 @@ static eFrameProcessingResult_t prvProcessIPPacket( const IPPacket_t * pxIPPacke
                         eReturn = prvCheckIP4HeaderOptions( pxNetworkBuffer );
                     }
                     break;
-            #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+        #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-            #if ( ipconfigUSE_IPv6 != 0 )
+        #if ( ipconfigUSE_IPv6 != 0 )
                 case ipIPv6_FRAME_TYPE:
 
                     if( xGetExtensionOrder( ucProtocol, 0U ) > 0 )
@@ -2097,7 +2094,7 @@ static eFrameProcessingResult_t prvProcessIPPacket( const IPPacket_t * pxIPPacke
                         }
                     }
                     break;
-            #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+        #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
             /* Case default is never toggled because eReturn is not eProcessBuffer in previous step. */
             default:   /* LCOV_EXCL_LINE */
@@ -2130,19 +2127,19 @@ static eFrameProcessingResult_t prvProcessIPPacket( const IPPacket_t * pxIPPacke
                     /* Case default is never toggled because eReturn is not eProcessBuffer in previous step. */
                     switch( pxIPPacket->xEthernetHeader.usFrameType ) /* LCOV_EXCL_BR_LINE */
                     {
-                        #if ( ipconfigUSE_IPv6 != 0 )
+                    #if ( ipconfigUSE_IPv6 != 0 )
                             case ipIPv6_FRAME_TYPE:
                                 vNDRefreshCacheEntryAge( &( pxIPPacket->xEthernetHeader.xSourceAddress ),
                                                          &( pxIPHeader_IPv6->xSourceAddress ) );
                                 break;
-                        #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+                    #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
-                        #if ( ipconfigUSE_IPv4 != 0 )
+                    #if ( ipconfigUSE_IPv4 != 0 )
                             case ipIPv4_FRAME_TYPE:
                                 /* Refresh the age of this cache entry since a packet was received. */
                                 vARPRefreshCacheEntryAge( &( pxIPPacket->xEthernetHeader.xSourceAddress ), pxIPHeader->ulSourceIPAddress );
                                 break;
-                        #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+                    #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
                         /* Case default is never toggled because eReturn is not eProcessBuffer in previous step. */
                         default:   /* LCOV_EXCL_LINE */
@@ -2156,7 +2153,7 @@ static eFrameProcessingResult_t prvProcessIPPacket( const IPPacket_t * pxIPPacke
             {
                 switch( ucProtocol )
                 {
-                    #if ( ipconfigUSE_IPv4 != 0 )
+                #if ( ipconfigUSE_IPv4 != 0 )
                         case ipPROTOCOL_ICMP:
 
                             /* The IP packet contained an ICMP frame.  Don't bother checking
@@ -2168,13 +2165,13 @@ static eFrameProcessingResult_t prvProcessIPPacket( const IPPacket_t * pxIPPacke
                                 eReturn = ProcessICMPPacket( pxNetworkBuffer );
                             #endif /* ( ipconfigREPLY_TO_INCOMING_PINGS == 1 ) || ( ipconfigSUPPORT_OUTGOING_PINGS == 1 ) */
                             break;
-                    #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+                #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-                    #if ( ipconfigUSE_IPv6 != 0 )
+                #if ( ipconfigUSE_IPv6 != 0 )
                         case ipPROTOCOL_ICMP_IPv6:
                             eReturn = prvProcessICMPMessage_IPv6( pxNetworkBuffer );
                             break;
-                    #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+                #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
                     case ipPROTOCOL_UDP:
                         /* The IP packet contained a UDP frame. */
@@ -2183,13 +2180,13 @@ static eFrameProcessingResult_t prvProcessIPPacket( const IPPacket_t * pxIPPacke
                         break;
 
                         #if ipconfigUSE_TCP == 1
-                            case ipPROTOCOL_TCP:
+                                case ipPROTOCOL_TCP:
 
-                                if( xProcessReceivedTCPPacket( pxNetworkBuffer ) == pdPASS )
-                                {
-                                    eReturn = eFrameConsumed;
-                                }
-                                break;
+                                    if( xProcessReceivedTCPPacket( pxNetworkBuffer ) == pdPASS )
+                                    {
+                                        eReturn = eFrameConsumed;
+                                    }
+                                    break;
                         #endif /* if ipconfigUSE_TCP == 1 */
                     default:
                         /* Not a supported frame type. */
@@ -2222,21 +2219,21 @@ void vReturnEthernetFrame( NetworkBufferDescriptor_t * pxNetworkBuffer,
     #endif
 
     #if ( ipconfigETHERNET_MINIMUM_PACKET_BYTES > 0 )
-    {
-        if( pxNetworkBuffer->xDataLength < ( size_t ) ipconfigETHERNET_MINIMUM_PACKET_BYTES )
         {
-            BaseType_t xIndex;
-
-            FreeRTOS_printf( ( "vReturnEthernetFrame: length %u\n", ( unsigned ) pxNetworkBuffer->xDataLength ) );
-
-            for( xIndex = ( BaseType_t ) pxNetworkBuffer->xDataLength; xIndex < ( BaseType_t ) ipconfigETHERNET_MINIMUM_PACKET_BYTES; xIndex++ )
+            if( pxNetworkBuffer->xDataLength < ( size_t ) ipconfigETHERNET_MINIMUM_PACKET_BYTES )
             {
-                pxNetworkBuffer->pucEthernetBuffer[ xIndex ] = 0U;
-            }
+                BaseType_t xIndex;
 
-            pxNetworkBuffer->xDataLength = ( size_t ) ipconfigETHERNET_MINIMUM_PACKET_BYTES;
+                FreeRTOS_printf( ( "vReturnEthernetFrame: length %u\n", ( unsigned ) pxNetworkBuffer->xDataLength ) );
+
+                for( xIndex = ( BaseType_t ) pxNetworkBuffer->xDataLength; xIndex < ( BaseType_t ) ipconfigETHERNET_MINIMUM_PACKET_BYTES; xIndex++ )
+                {
+                    pxNetworkBuffer->pucEthernetBuffer[ xIndex ] = 0U;
+                }
+
+                pxNetworkBuffer->xDataLength = ( size_t ) ipconfigETHERNET_MINIMUM_PACKET_BYTES;
+            }
         }
-    }
     #endif /* if( ipconfigETHERNET_MINIMUM_PACKET_BYTES > 0 ) */
 
     #if ( ipconfigZERO_COPY_TX_DRIVER != 0 )
@@ -2269,6 +2266,7 @@ void vReturnEthernetFrame( NetworkBufferDescriptor_t * pxNetworkBuffer,
             MACAddress_t xMACAddress;
             eResolutionLookupResult_t eResult;
             uint32_t ulDestinationIPAddress = 0U;
+            NetworkEndPoint_t * pxARPEndPoint = NULL;
         #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
         /* Send! */
@@ -2282,17 +2280,17 @@ void vReturnEthernetFrame( NetworkBufferDescriptor_t * pxNetworkBuffer,
             /* coverity[misra_c_2012_rule_11_3_violation] */
             switch( ( ( ( EthernetHeader_t * ) pxNetworkBuffer->pucEthernetBuffer ) )->usFrameType )
             {
-                #if ( ipconfigUSE_IPv6 != 0 )
+            #if ( ipconfigUSE_IPv6 != 0 )
                     case ipIPv6_FRAME_TYPE:
                         /* No IPv6 endpoint found */
                         break;
-                #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+            #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
-                #if ( ipconfigUSE_IPv4 != 0 )
+            #if ( ipconfigUSE_IPv4 != 0 )
                     case ipIPv4_FRAME_TYPE:
                         pxNetworkBuffer->pxEndPoint = FreeRTOS_FindEndPointOnNetMask( pxIPPacket->xIPHeader.ulDestinationIPAddress );
                         break;
-                #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+            #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
                 default:
                     /* MISRA 16.4 Compliance */
@@ -2307,13 +2305,22 @@ void vReturnEthernetFrame( NetworkBufferDescriptor_t * pxNetworkBuffer,
             /* Interpret the Ethernet packet being sent. */
             switch( pxIPPacket->xEthernetHeader.usFrameType )
             {
-                #if ( ipconfigUSE_IPv4 != 0 )
+            #if ( ipconfigUSE_IPv4 != 0 )
                     case ipIPv4_FRAME_TYPE:
                         ulDestinationIPAddress = pxIPPacket->xIPHeader.ulDestinationIPAddress;
 
                         /* Try to find a MAC address corresponding to the destination IP
                          * address. */
-                        eResult = eARPGetCacheEntry( &ulDestinationIPAddress, &xMACAddress, &( pxNetworkBuffer->pxEndPoint ) );
+                        eResult = eARPGetCacheEntry( &ulDestinationIPAddress, &xMACAddress, &( pxARPEndPoint ) );
+
+                        /* eARPGetCacheEntry() clears its end-point output when the lookup fails,
+                         * e.g. for an off-subnet address when no gateway is configured. Only
+                         * replace the buffer's end-point when the lookup returned one, so that
+                         * it is never NULL when it is used below. */
+                        if( pxARPEndPoint != NULL )
+                        {
+                            pxNetworkBuffer->pxEndPoint = pxARPEndPoint;
+                        }
 
                         if( eResult == eResolutionCacheHit )
                         {
@@ -2326,7 +2333,7 @@ void vReturnEthernetFrame( NetworkBufferDescriptor_t * pxNetworkBuffer,
                             pvCopySource = &( pxIPPacket->xEthernetHeader.xSourceAddress );
                         }
                         break;
-                #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+            #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
                 case ipIPv6_FRAME_TYPE:
                 case ipARP_FRAME_TYPE:
@@ -2372,6 +2379,20 @@ void vReturnEthernetFrame( NetworkBufferDescriptor_t * pxNetworkBuffer,
             {
                 /* This should never reach or the packet is gone. */
                 configASSERT( pdFALSE );
+            }
+        }
+        else
+        {
+            /* No end-point could be found for the destination address, so the frame
+             * can not be sent. */
+            FreeRTOS_printf( ( "vReturnEthernetFrame: IP-address %xip not resolved. Owning %d\n",
+                               ( unsigned ) pxIPPacket->xIPHeader.ulDestinationIPAddress,
+                               ( xReleaseAfterSend != pdFALSE ) ? 1 : 0 ) );
+
+            if( xReleaseAfterSend != pdFALSE )
+            {
+                /* Failed to send the message, so release the network buffer. */
+                vReleaseNetworkBufferAndDescriptor( pxNetworkBuffer );
             }
         }
     }
