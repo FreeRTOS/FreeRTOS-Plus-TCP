@@ -26,27 +26,27 @@
  */
 
 #ifndef DATE_AND_TIME_H
-    #define DATE_AND_TIME_H
+#define DATE_AND_TIME_H
 
-    #include <time.h>
+#include <time.h>
 
-    #ifdef __cplusplus
+#ifdef __cplusplus
     extern "C" {
-    #endif
+#endif
 
-    extern uint32_t ulSeconds, ulMsec;
-    extern int iTimeZone;
+extern uint32_t ulSeconds, ulMsec;
+extern int iTimeZone;
 
-    extern time_t FreeRTOS_get_secs_msec( time_t * pulMsec );
-    extern void FreeRTOS_set_secs_msec( time_t * pulSeconds,
-                                        time_t * pulMsec );
+extern time_t FreeRTOS_get_secs_msec( time_t * pulMsec );
+extern void FreeRTOS_set_secs_msec( time_t * pulSeconds,
+                                    time_t * pulMsec );
 
-    extern time_t FreeRTOS_time( time_t * pxTime );
-    extern void FreeRTOS_settime( time_t * pxTime );
+extern time_t FreeRTOS_time( time_t * pxTime );
+extern void FreeRTOS_settime( time_t * pxTime );
 
 
-    #ifdef __cplusplus
-}         /* extern "C" */
-    #endif
+#ifdef __cplusplus
+    }     /* extern "C" */
+#endif
 
 #endif /* DATE_AND_TIME_H */

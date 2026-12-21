@@ -1260,6 +1260,7 @@ void test_prvTCPHandleState_SYNFirst( void )
     prvCheckRxData_ExpectAnyArgsAndReturn( 1000 );
     prvStoreRxData_ExpectAnyArgsAndReturn( 1000 );
     prvSetOptions_ExpectAnyArgsAndReturn( 0 );
+    prvTCPReserveOptionSpace_ExpectAnyArgsAndReturn( pxNetworkBuffer );
     prvSetSynAckOptions_ExpectAnyArgsAndReturn( 0 );
     vTCPStateChange_ExpectAnyArgs();
     prvSendData_ExpectAnyArgsAndReturn( 1040 );
@@ -1857,6 +1858,63 @@ void test_prvTCPSocketCopy_BindError( void )
 }
 
 /**
+ * @brief A child which fails to bind is freed again before this function
+ *        returns.  It must not be counted, nor left reachable from the parent:
+ *        an unbound child has no local port, so 'prvTCPSetSocketCount()' could
+ *        not find the parent in order to clear the reference again.
+ */
+void test_prvTCPSocketCopy_BindError_DoesNotLinkChild( void )
+{
+    BaseType_t Result = pdFALSE;
+
+    FreeRTOS_Socket_t MockReturnSocket;
+
+    pxSocket = &xSocket;
+
+    pxSocket->usLocalPort = 22;
+    pxSocket->u.xTCP.pxPeerSocket = NULL;
+    pxSocket->u.xTCP.usChildCount = 0;
+
+    FreeRTOS_GetLocalAddress_ExpectAndReturn( pxSocket, NULL, pdTRUE );
+    FreeRTOS_GetLocalAddress_IgnoreArg_pxAddress();
+    vSocketBind_ExpectAnyArgsAndReturn( 1 );
+    vSocketClose_ExpectAnyArgsAndReturn( NULL );
+
+    Result = prvTCPSocketCopy( &MockReturnSocket, pxSocket );
+
+    TEST_ASSERT_EQUAL( pdFALSE, Result );
+    TEST_ASSERT_EQUAL( NULL, pxSocket->u.xTCP.pxPeerSocket );
+    TEST_ASSERT_EQUAL( 0, pxSocket->u.xTCP.usChildCount );
+}
+
+/**
+ * @brief Once the bind has succeeded the child is counted and stored in the
+ *        listening parent, so that 'FreeRTOS_accept()' can find it.
+ */
+void test_prvTCPSocketCopy_BindSuccess_LinksChild( void )
+{
+    BaseType_t Result = pdFALSE;
+
+    FreeRTOS_Socket_t MockReturnSocket;
+
+    pxSocket = &xSocket;
+
+    pxSocket->usLocalPort = 22;
+    pxSocket->u.xTCP.pxPeerSocket = NULL;
+    pxSocket->u.xTCP.usChildCount = 0;
+
+    FreeRTOS_GetLocalAddress_ExpectAndReturn( pxSocket, NULL, pdTRUE );
+    FreeRTOS_GetLocalAddress_IgnoreArg_pxAddress();
+    vSocketBind_ExpectAnyArgsAndReturn( 0 );
+
+    Result = prvTCPSocketCopy( &MockReturnSocket, pxSocket );
+
+    TEST_ASSERT_EQUAL( pdTRUE, Result );
+    TEST_ASSERT_EQUAL( &MockReturnSocket, pxSocket->u.xTCP.pxPeerSocket );
+    TEST_ASSERT_EQUAL( 1, pxSocket->u.xTCP.usChildCount );
+}
+
+/**
  * @brief Test for FreeRTOS_GetTCPStateName function.
  */
 void test_FreeRTOS_GetTCPStateName( void )
@@ -1890,4 +1948,116 @@ void test_FreeRTOS_GetTCPStateName_GreaterIndex( void )
     ReturnStateName = FreeRTOS_GetTCPStateName( 30 );
 
     TEST_ASSERT_EQUAL_STRING( "eUNKNOWN", ReturnStateName );
+}
+
+/**
+ * @brief eSYN_FIRST: the received SYN is too short for the SYN-ACK options and
+ *        no bigger buffer can be obtained.  The options must not be written and
+ *        the packet is dropped.
+ */
+void test_prvTCPHandleState_SYNFirst_NoRoomForOptions( void )
+{
+    BaseType_t xSendLength = 0;
+
+    pxSocket = &xSocket;
+    pxNetworkBuffer = &xNetworkBuffer;
+    pxNetworkBuffer->pucEthernetBuffer = ucEthernetBuffer;
+
+    ProtocolHeaders_t * pxProtocolHeaders = ( ( ProtocolHeaders_t * )
+                                              &( pxNetworkBuffer->pucEthernetBuffer[ ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv6_HEADER ] ) );
+    TCPHeader_t * pxTCPHeader = &pxProtocolHeaders->xTCPHeader;
+    TCPWindow_t * pxTCPWindow = &pxSocket->u.xTCP.xTCPWindow;
+
+    pxSocket->u.xTCP.eTCPState = eSYN_FIRST;
+    pxTCPHeader->ucTCPFlags = tcpTCP_FLAG_SYN;
+    pxTCPHeader->ucTCPOffset = 0x50;
+    pxTCPWindow->ucOptionLength = 0;
+    pxSocket->u.xTCP.bits.bMssChange = pdFALSE_UNSIGNED;
+
+    uxIPHeaderSizePacket_IgnoreAndReturn( ipSIZE_OF_IPv6_HEADER );
+    uxIPHeaderSizeSocket_IgnoreAndReturn( ipSIZE_OF_IPv6_HEADER );
+    prvCheckRxData_ExpectAnyArgsAndReturn( 0 );
+    prvStoreRxData_ExpectAnyArgsAndReturn( 0 );
+    prvSetOptions_ExpectAnyArgsAndReturn( 0 );
+    prvTCPReserveOptionSpace_ExpectAnyArgsAndReturn( NULL );
+
+    xSendLength = prvTCPHandleState( pxSocket, &pxNetworkBuffer );
+
+    TEST_ASSERT_EQUAL( -1, xSendLength );
+    TEST_ASSERT_EQUAL( eSYN_FIRST, pxSocket->u.xTCP.eTCPState );
+    TEST_ASSERT_EQUAL( tcpTCP_FLAG_SYN, pxTCPHeader->ucTCPFlags );
+    TEST_ASSERT_EQUAL_PTR( &xNetworkBuffer, pxNetworkBuffer );
+}
+
+/**
+ * @brief eSYN_FIRST: the buffer is replaced by a bigger one.  The SYN-ACK must
+ *        be built in the new buffer.
+ */
+void test_prvTCPHandleState_SYNFirst_BufferReplaced( void )
+{
+    BaseType_t xSendLength = 0;
+    NetworkBufferDescriptor_t xNewBuffer;
+    static uint8_t ucNewEthernetBuffer[ ipconfigNETWORK_MTU ];
+
+    pxSocket = &xSocket;
+    pxNetworkBuffer = &xNetworkBuffer;
+    pxNetworkBuffer->pucEthernetBuffer = ucEthernetBuffer;
+    xNewBuffer.pucEthernetBuffer = ucNewEthernetBuffer;
+    memset( ucNewEthernetBuffer, 0, sizeof( ucNewEthernetBuffer ) );
+
+    ProtocolHeaders_t * pxProtocolHeaders = ( ( ProtocolHeaders_t * )
+                                              &( pxNetworkBuffer->pucEthernetBuffer[ ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv6_HEADER ] ) );
+    TCPHeader_t * pxTCPHeader = &pxProtocolHeaders->xTCPHeader;
+    TCPHeader_t * pxNewTCPHeader = ( TCPHeader_t * ) &( ucNewEthernetBuffer[ ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv6_HEADER ] );
+    TCPWindow_t * pxTCPWindow = &pxSocket->u.xTCP.xTCPWindow;
+
+    pxSocket->u.xTCP.eTCPState = eSYN_FIRST;
+    pxTCPHeader->ucTCPFlags = tcpTCP_FLAG_SYN;
+    pxTCPWindow->ucOptionLength = 0;
+    pxSocket->u.xTCP.bits.bMssChange = pdFALSE_UNSIGNED;
+
+    uxIPHeaderSizePacket_IgnoreAndReturn( ipSIZE_OF_IPv6_HEADER );
+    uxIPHeaderSizeSocket_IgnoreAndReturn( ipSIZE_OF_IPv6_HEADER );
+    prvCheckRxData_ExpectAnyArgsAndReturn( 0 );
+    prvStoreRxData_ExpectAnyArgsAndReturn( 0 );
+    prvSetOptions_ExpectAnyArgsAndReturn( 0 );
+    prvTCPReserveOptionSpace_ExpectAnyArgsAndReturn( &xNewBuffer );
+    prvSetSynAckOptions_ExpectAndReturn( pxSocket, pxNewTCPHeader, 12 );
+    vTCPStateChange_ExpectAnyArgs();
+    prvSendData_ExpectAnyArgsAndReturn( 72 );
+
+    xSendLength = prvTCPHandleState( pxSocket, &pxNetworkBuffer );
+
+    TEST_ASSERT_EQUAL( 72, xSendLength );
+    TEST_ASSERT_EQUAL_PTR( &xNewBuffer, pxNetworkBuffer );
+    TEST_ASSERT_EQUAL( ( uint8_t ) tcpTCP_FLAG_SYN | ( uint8_t ) tcpTCP_FLAG_ACK, pxNewTCPHeader->ucTCPFlags );
+    TEST_ASSERT_EQUAL( ( ipSIZE_OF_TCP_HEADER + 12U ) << 2, pxNewTCPHeader->ucTCPOffset );
+}
+
+/**
+ * @brief A SACK option is pending but the buffer cannot be grown: drop.
+ */
+void test_prvTCPHandleState_SACKPending_NoRoomForOptions( void )
+{
+    BaseType_t xSendLength = 0;
+
+    pxSocket = &xSocket;
+    pxNetworkBuffer = &xNetworkBuffer;
+    pxNetworkBuffer->pucEthernetBuffer = ucEthernetBuffer;
+
+    TCPWindow_t * pxTCPWindow = &pxSocket->u.xTCP.xTCPWindow;
+
+    pxSocket->u.xTCP.eTCPState = eESTABLISHED;
+    pxTCPWindow->ucOptionLength = 12;
+
+    uxIPHeaderSizePacket_IgnoreAndReturn( ipSIZE_OF_IPv6_HEADER );
+    uxIPHeaderSizeSocket_IgnoreAndReturn( ipSIZE_OF_IPv6_HEADER );
+    prvCheckRxData_ExpectAnyArgsAndReturn( 1 );
+    prvStoreRxData_ExpectAnyArgsAndReturn( 0 );
+    prvTCPReserveOptionSpace_ExpectAnyArgsAndReturn( NULL );
+
+    xSendLength = prvTCPHandleState( pxSocket, &pxNetworkBuffer );
+
+    TEST_ASSERT_EQUAL( -1, xSendLength );
+    pxTCPWindow->ucOptionLength = 0;
 }

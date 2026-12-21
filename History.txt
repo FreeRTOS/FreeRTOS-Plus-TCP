@@ -1,5 +1,38 @@
 Documentation and download available at https://www.FreeRTOS.org/
 
+Changes between FreeRTOS-plus-TCP V4.4.3 and V4.4.2 released December 18, 2026:
+	+ Check buffer capacity before writing TCP reply options (#1404). A TCP
+	  reply now reserves option space in the received buffer, growing the
+	  buffer or dropping the packet when it is too small.
+	  baMINIMAL_BUFFER_SIZE in BufferAllocation_2.c now covers IPv6 TCP
+	  packets, and custom allocators should use the same floor. We would like
+	  to thank Dickson Wu (SEAL & CertiK), Eugen Podrug (Aftermath Labs) and
+	  Kenan Alghythee (Univ. of Illinois Chicago, with Xiaoguang Wang and Hang
+	  Zhang) for independently reporting.
+	+ Do not pass NBNS messages received over IPv6 to the NBNS handler
+	  (#1406). NetBIOS name service is IPv4 only, so those frames are now
+	  dropped like traffic to any other unbound port. We thank Eugen Podrug of
+	  Aftermath Labs for reporting this issue.
+	+ Only match DHCPv4 replies to IPv4 DHCP end-points (#1412). A reply was
+	  matched on its transaction ID alone, so it could be matched to an IPv6
+	  end-point and, because the message is peeked, be re-read by the IP task
+	  on every pass. Only builds that run both DHCP clients were affected. We
+	  thank Dickson Wu of SEAL & CertiK for reporting this issue.
+	+ Flush a deferred socket close before the TCP timer walk (#1405).
+	  xTCPTimerCheck() now closes a deferred socket before it walks
+	  xBoundTCPSocketsList, so a pending close cannot modify that list while
+	  the walk is in progress. We thank Dickson Wu of SEAL & CertiK for
+	  reporting this issue.
+	+ Keep the buffer end-point when the ARP lookup fails (#1413).
+	  vReturnEthernetFrame() no longer passes the network buffer's own
+	  end-point to eARPGetCacheEntry(), which clears it when the lookup fails,
+	  and it now releases the buffer when no end-point can be found. We thank
+	  SounLabs and Eugen Podrug (Aftermath Labs) for reporting this issue.
+	+ Fix child socket cleanup (#1372). When prvTCPCreateWindow() fails on the
+	  IPv4 or IPv6 listen path, the listening socket's pxPeerSocket reference
+	  to the new child socket is now cleared before the child is closed. We
+	  thank Ghaith Abdulreda for reporting this issue.
+
 Changes between FreeRTOS-plus-TCP V4.4.2 and V4.4.1 released October 16, 2026:
 	+ Add Router Advertisement validations for RFC 4861 section 6.1.2
 	  (#1369). An RA is now accepted only when it arrives from a link-local

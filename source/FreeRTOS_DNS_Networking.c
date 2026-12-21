@@ -199,35 +199,35 @@
             BaseType_t xMatch = pdTRUE;
 
             #if ( ipconfigDNS_CHECK_REPLY_SOURCE_IP == 1 )
-            {
-                if( prvIsMulticastTarget( pxTargetAddress ) == pdTRUE )
                 {
-                    /* The query was multicast, so any responder may answer it. */
-                    xMatch = pdTRUE;
-                }
-                else
-                {
-                    uint8_t ucFamily = ( pxTargetAddress->xIs_IPv6 == pdTRUE ) ? ( uint8_t ) FREERTOS_AF_INET6 : ( uint8_t ) FREERTOS_AF_INET4;
-
-                    /* A reply of the wrong address family cannot have come from
-                     * the queried server. */
-                    xMatch = pdFALSE;
-
-                    if( xFromAddress.sin_family == ucFamily )
+                    if( prvIsMulticastTarget( pxTargetAddress ) == pdTRUE )
                     {
-                        size_t uxLen = ( pxTargetAddress->xIs_IPv6 == pdTRUE ) ? ipSIZE_OF_IPv6_ADDRESS : ipSIZE_OF_IPv4_ADDRESS;
+                        /* The query was multicast, so any responder may answer it. */
+                        xMatch = pdTRUE;
+                    }
+                    else
+                    {
+                        uint8_t ucFamily = ( pxTargetAddress->xIs_IPv6 == pdTRUE ) ? ( uint8_t ) FREERTOS_AF_INET6 : ( uint8_t ) FREERTOS_AF_INET4;
 
-                        /* Accept the reply only if it came from the server that was queried. */
-                        xMatch = ( memcmp( pxTargetAddress->xIPAddress.xIP_IPv6.ucBytes, xFromAddress.sin_address.xIP_IPv6.ucBytes, uxLen ) == 0 ) ? pdTRUE : pdFALSE;
+                        /* A reply of the wrong address family cannot have come from
+                         * the queried server. */
+                        xMatch = pdFALSE;
+
+                        if( xFromAddress.sin_family == ucFamily )
+                        {
+                            size_t uxLen = ( pxTargetAddress->xIs_IPv6 == pdTRUE ) ? ipSIZE_OF_IPv6_ADDRESS : ipSIZE_OF_IPv4_ADDRESS;
+
+                            /* Accept the reply only if it came from the server that was queried. */
+                            xMatch = ( memcmp( pxTargetAddress->xIPAddress.xIP_IPv6.ucBytes, xFromAddress.sin_address.xIP_IPv6.ucBytes, uxLen ) == 0 ) ? pdTRUE : pdFALSE;
+                        }
                     }
                 }
-            }
             #else /* if ( ipconfigDNS_CHECK_REPLY_SOURCE_IP == 1 ) */
-            {
-                /* Source-IP validation is opt-in; preserve legacy behaviour of
-                 * accepting the reply regardless of its source address. */
-                ( void ) pxTargetAddress;
-            }
+                {
+                    /* Source-IP validation is opt-in; preserve legacy behaviour of
+                     * accepting the reply regardless of its source address. */
+                    ( void ) pxTargetAddress;
+                }
             #endif /* ipconfigDNS_CHECK_REPLY_SOURCE_IP */
 
             if( xMatch == pdFALSE )

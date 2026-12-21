@@ -340,26 +340,26 @@
             else
             {
                 #if ( ipconfigUSE_TCP_WIN == 1 )
-                {
-                    /* Selective ACK: the peer has received a packet but it is missing
-                     * earlier packets. At least this packet does not need retransmission
-                     * anymore. ulTCPWindowTxSack( ) takes care of this administration.
-                     */
-                    if( pucPtr[ 0U ] == tcpTCP_OPT_SACK_A )
                     {
-                        ucLen = ( uint8_t ) ( ucLen - 2U );
-                        lIndex += 2;
-
-                        while( ucLen >= ( uint8_t ) 8U )
+                        /* Selective ACK: the peer has received a packet but it is missing
+                         * earlier packets. At least this packet does not need retransmission
+                         * anymore. ulTCPWindowTxSack( ) takes care of this administration.
+                         */
+                        if( pucPtr[ 0U ] == tcpTCP_OPT_SACK_A )
                         {
-                            prvReadSackOption( pucPtr, ( size_t ) lIndex, pxSocket );
-                            lIndex += 8;
-                            ucLen = ( uint8_t ) ( ucLen - 8U );
-                        }
+                            ucLen = ( uint8_t ) ( ucLen - 2U );
+                            lIndex += 2;
 
-                        /* ucLen should be 0 by now. */
+                            while( ucLen >= ( uint8_t ) 8U )
+                            {
+                                prvReadSackOption( pucPtr, ( size_t ) lIndex, pxSocket );
+                                lIndex += 8;
+                                ucLen = ( uint8_t ) ( ucLen - 8U );
+                            }
+
+                            /* ucLen should be 0 by now. */
+                        }
                     }
-                }
                 #endif /* ipconfigUSE_TCP_WIN == 1 */
 
                 lIndex += ( int32_t ) ucLen;
@@ -403,26 +403,26 @@
                 pxSocket->xEventBits |= ( EventBits_t ) eSOCKET_SEND;
 
                 #if ipconfigSUPPORT_SELECT_FUNCTION == 1
-                {
-                    if( ( pxSocket->xSelectBits & ( EventBits_t ) eSELECT_WRITE ) != 0U )
                     {
-                        /* The field 'xEventBits' is used to store regular socket events
-                         * (at most 8), as well as 'select events', which will be left-shifted.
-                         */
-                        pxSocket->xEventBits |= ( ( EventBits_t ) eSELECT_WRITE ) << SOCKET_EVENT_BIT_COUNT;
+                        if( ( pxSocket->xSelectBits & ( EventBits_t ) eSELECT_WRITE ) != 0U )
+                        {
+                            /* The field 'xEventBits' is used to store regular socket events
+                             * (at most 8), as well as 'select events', which will be left-shifted.
+                             */
+                            pxSocket->xEventBits |= ( ( EventBits_t ) eSELECT_WRITE ) << SOCKET_EVENT_BIT_COUNT;
+                        }
                     }
-                }
                 #endif
 
                 /* In case the socket owner has installed an OnSent handler,
                  * call it now. */
                 #if ( ipconfigUSE_CALLBACKS == 1 )
-                {
-                    if( ipconfigIS_VALID_PROG_ADDRESS( pxSocket->u.xTCP.pxHandleSent ) )
                     {
-                        pxSocket->u.xTCP.pxHandleSent( pxSocket, ulCount );
+                        if( ipconfigIS_VALID_PROG_ADDRESS( pxSocket->u.xTCP.pxHandleSent ) )
+                        {
+                            pxSocket->u.xTCP.pxHandleSent( pxSocket, ulCount );
+                        }
                     }
-                }
                 #endif /* ipconfigUSE_CALLBACKS == 1  */
             }
         }
@@ -482,7 +482,7 @@
         /* coverity[misra_c_2012_rule_11_3_violation] */
         switch( ( ( EthernetHeader_t * ) pxNetworkBuffer->pucEthernetBuffer )->usFrameType )
         {
-            #if ( ipconfigUSE_IPv4 != 0 )
+        #if ( ipconfigUSE_IPv4 != 0 )
                 case ipIPv4_FRAME_TYPE:
                    {
                        /* MISRA Ref 11.3.1 [Misaligned access] */
@@ -494,9 +494,9 @@
                        lLength = ( int32_t ) usLength;
                    }
                    break;
-            #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+        #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-            #if ( ipconfigUSE_IPv6 != 0 )
+        #if ( ipconfigUSE_IPv6 != 0 )
                 case ipIPv6_FRAME_TYPE:
                    {
                        /* MISRA Ref 11.3.1 [Misaligned access] */
@@ -511,7 +511,7 @@
                        lLength += ( int32_t ) sizeof( IPHeader_IPv6_t );
                    }
                    break;
-            #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+        #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
             default:
                 /* Shouldn't reach here */
@@ -647,16 +647,16 @@
             /* After a missing packet has come in, higher packets may be passed to
              * the user. */
             #if ( ipconfigUSE_TCP_WIN == 1 )
-            {
-                /* Now lTCPAddRxdata() will move the rxHead pointer forward
-                 * so data becomes available to the user immediately
-                 * In case the low-water mark is reached, bLowWater will be set. */
-                if( ( xResult == 0 ) && ( pxTCPWindow->ulUserDataLength > 0U ) )
                 {
-                    ( void ) lTCPAddRxdata( pxSocket, 0U, NULL, pxTCPWindow->ulUserDataLength );
-                    pxTCPWindow->ulUserDataLength = 0;
+                    /* Now lTCPAddRxdata() will move the rxHead pointer forward
+                     * so data becomes available to the user immediately
+                     * In case the low-water mark is reached, bLowWater will be set. */
+                    if( ( xResult == 0 ) && ( pxTCPWindow->ulUserDataLength > 0U ) )
+                    {
+                        ( void ) lTCPAddRxdata( pxSocket, 0U, NULL, pxTCPWindow->ulUserDataLength );
+                        pxTCPWindow->ulUserDataLength = 0;
+                    }
                 }
-            }
             #endif /* ipconfigUSE_TCP_WIN */
         }
         else

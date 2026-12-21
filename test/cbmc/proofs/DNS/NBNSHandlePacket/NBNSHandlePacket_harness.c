@@ -13,6 +13,17 @@
 NetworkBufferDescriptor_t xNetworkBuffer;
 
 /* DNS_TreatNBNS is proved separately */
+/* Abstraction of uxIPHeaderSizePacket. This function is proven separately. */
+size_t uxIPHeaderSizePacket( const NetworkBufferDescriptor_t * pxNetworkBuffer )
+{
+    size_t uxReturn;
+
+    __CPROVER_assert( pxNetworkBuffer != NULL, "pxNetworkBuffer should not be NULL" );
+    __CPROVER_assume( ( uxReturn == ipSIZE_OF_IPv4_HEADER ) || ( uxReturn == ipSIZE_OF_IPv6_HEADER ) );
+
+    return uxReturn;
+}
+
 void DNS_TreatNBNS( uint8_t * pucPayload,
                     size_t uxBufferLength,
                     uint32_t ulIPAddress )

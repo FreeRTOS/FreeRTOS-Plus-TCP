@@ -233,6 +233,7 @@ BaseType_t xGetPhyLinkStatus( void )
 BaseType_t xNetworkInterfaceInitialise( void )
 {
     BaseType_t returnValue = pdFAIL;
+
     static enum
     {
         initPhy, waitForLink, startReceiver, configurePhy

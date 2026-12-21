@@ -639,15 +639,15 @@
             }
 
             #if ipconfigIS_ENABLED( ipconfigHAS_DEBUG_PRINTF )
-            {
-                char pxMacBuffer[ 24 ];
-                FreeRTOS_EUI48_ntop( pxTargetMAC->ucBytes, pxMacBuffer, 'a', '-' );
-                FreeRTOS_debug_printf( ( "NDP: NDP Update: %pip at %s %s(%u)\n",
-                                         pxTargetIP->ucBytes,
-                                         pxMacBuffer,
-                                         pcNDStateName( eState ),
-                                         ( unsigned ) eState ) );
-            }
+                {
+                    char pxMacBuffer[ 24 ];
+                    FreeRTOS_EUI48_ntop( pxTargetMAC->ucBytes, pxMacBuffer, 'a', '-' );
+                    FreeRTOS_debug_printf( ( "NDP: NDP Update: %pip at %s %s(%u)\n",
+                                             pxTargetIP->ucBytes,
+                                             pxMacBuffer,
+                                             pcNDStateName( eState ),
+                                             ( unsigned ) eState ) );
+                }
             #endif
         }
         else
@@ -682,13 +682,13 @@
             pxEntry->ucFlags = 0;
 
             #if ipconfigIS_ENABLED( ipconfigHAS_DEBUG_PRINTF )
-            {
-                char pcBuffer[ 24 ];
-                FreeRTOS_EUI48_ntop( pxTargetMAC->ucBytes, pcBuffer, 'a', '-' );
-                FreeRTOS_debug_printf( ( "NDP Insert: %pip added (MAC: %s)\n",
-                                         pxTargetIP->ucBytes,
-                                         pcBuffer ) );
-            }
+                {
+                    char pcBuffer[ 24 ];
+                    FreeRTOS_EUI48_ntop( pxTargetMAC->ucBytes, pcBuffer, 'a', '-' );
+                    FreeRTOS_debug_printf( ( "NDP Insert: %pip added (MAC: %s)\n",
+                                             pxTargetIP->ucBytes,
+                                             pcBuffer ) );
+                }
             #endif /* ipconfigIS_ENABLED( ipconfigHAS_DEBUG_PRINTF ) */
         }
     }
@@ -1454,16 +1454,16 @@
         pxNetworkBuffer->xDataLength = ( size_t ) ( ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv6_HEADER + uxICMPSize );
 
         #if ( ipconfigDRIVER_INCLUDED_TX_IP_CHECKSUM == 0 )
-        {
-            /* calculate the ICMPv6 checksum for outgoing package */
-            ( void ) usGenerateProtocolChecksum( pxNetworkBuffer->pucEthernetBuffer, pxNetworkBuffer->xDataLength, pdTRUE );
-        }
+            {
+                /* calculate the ICMPv6 checksum for outgoing package */
+                ( void ) usGenerateProtocolChecksum( pxNetworkBuffer->pucEthernetBuffer, pxNetworkBuffer->xDataLength, pdTRUE );
+            }
         #else
-        {
-            /* Many EMAC peripherals will only calculate the ICMP checksum
-             * correctly if the field is nulled beforehand. */
-            pxICMPPacket->xICMPHeaderIPv6.usChecksum = 0;
-        }
+            {
+                /* Many EMAC peripherals will only calculate the ICMP checksum
+                 * correctly if the field is nulled beforehand. */
+                pxICMPPacket->xICMPHeaderIPv6.usChecksum = 0;
+            }
         #endif
 
         /* This function will fill in the Ethernet addresses and send the packet */
@@ -1565,16 +1565,16 @@
 
                 /* Checksums. */
                 #if ( ipconfigDRIVER_INCLUDED_TX_IP_CHECKSUM == 0 )
-                {
-                    /* calculate the ICMPv6 checksum for outgoing package */
-                    ( void ) usGenerateProtocolChecksum( pxDescriptor->pucEthernetBuffer, pxDescriptor->xDataLength, pdTRUE );
-                }
+                    {
+                        /* calculate the ICMPv6 checksum for outgoing package */
+                        ( void ) usGenerateProtocolChecksum( pxDescriptor->pucEthernetBuffer, pxDescriptor->xDataLength, pdTRUE );
+                    }
                 #else
-                {
-                    /* Many EMAC peripherals will only calculate the ICMP checksum
-                     * correctly if the field is nulled beforehand. */
-                    pxICMPHeader_IPv6->usChecksum = 0U;
-                }
+                    {
+                        /* Many EMAC peripherals will only calculate the ICMP checksum
+                         * correctly if the field is nulled beforehand. */
+                        pxICMPHeader_IPv6->usChecksum = 0U;
+                    }
                 #endif
 
                 /* Record before sending, because some callers pass an address inside
@@ -1861,20 +1861,20 @@
             size_t uxNeededSize;
 
             #if ( ipconfigHAS_PRINTF == 1 )
-            {
-                if( ( pxICMPHeader_IPv6->ucTypeOfMessage != ipICMP_PING_REQUEST_IPv6 ) && /* LCOV_EXCL_BR_LINE - debug-only (ipconfigHAS_PRINTF) */
-                    ( pxICMPHeader_IPv6->ucTypeOfMessage != ipICMP_ROUTER_ADVERTISEMENT_IPv6 ) &&
-                    ( pxICMPHeader_IPv6->ucTypeOfMessage != ipICMP_NEIGHBOR_SOLICITATION_IPv6 ) )
                 {
-                    char pcAddress[ 40 ];
-                    FreeRTOS_printf( ( "ICMPv6_recv %d (%s) from %pip to %pip end-point = %s\n",
-                                       pxICMPHeader_IPv6->ucTypeOfMessage,
-                                       pcMessageType( ( BaseType_t ) pxICMPHeader_IPv6->ucTypeOfMessage ),
-                                       ( void * ) pxICMPPacket->xIPHeader.xSourceAddress.ucBytes,
-                                       ( void * ) pxICMPPacket->xIPHeader.xDestinationAddress.ucBytes,
-                                       pcEndpointName( pxEndPoint, pcAddress, sizeof( pcAddress ) ) ) );
+                    if( ( pxICMPHeader_IPv6->ucTypeOfMessage != ipICMP_PING_REQUEST_IPv6 ) && /* LCOV_EXCL_BR_LINE - debug-only (ipconfigHAS_PRINTF) */
+                        ( pxICMPHeader_IPv6->ucTypeOfMessage != ipICMP_ROUTER_ADVERTISEMENT_IPv6 ) &&
+                        ( pxICMPHeader_IPv6->ucTypeOfMessage != ipICMP_NEIGHBOR_SOLICITATION_IPv6 ) )
+                    {
+                        char pcAddress[ 40 ];
+                        FreeRTOS_printf( ( "ICMPv6_recv %d (%s) from %pip to %pip end-point = %s\n",
+                                           pxICMPHeader_IPv6->ucTypeOfMessage,
+                                           pcMessageType( ( BaseType_t ) pxICMPHeader_IPv6->ucTypeOfMessage ),
+                                           ( void * ) pxICMPPacket->xIPHeader.xSourceAddress.ucBytes,
+                                           ( void * ) pxICMPPacket->xIPHeader.xDestinationAddress.ucBytes,
+                                           pcEndpointName( pxEndPoint, pcAddress, sizeof( pcAddress ) ) ) );
+                    }
                 }
-            }
             #endif /* ( ipconfigHAS_PRINTF == 1 ) */
 
             if( pxEndPoint->bits.bIPv6 != pdFALSE_UNSIGNED )
@@ -1914,54 +1914,54 @@
                        break;
 
                         #if ( ipconfigSUPPORT_OUTGOING_PINGS != 0 )
-                            case ipICMP_PING_REPLY_IPv6:
-                               {
-                                   ePingReplyStatus_t eStatus = eSuccess;
-                                   /* MISRA Ref 11.3.1 [Misaligned access] */
-                                   /* More details at: https://github.com/FreeRTOS/FreeRTOS-Plus-TCP/blob/main/MISRA.md#rule-113 */
-                                   /* coverity[misra_c_2012_rule_11_3_violation] */
-                                   const ICMPEcho_IPv6_t * pxICMPEchoHeader = ( ( const ICMPEcho_IPv6_t * ) pxICMPHeader_IPv6 );
-                                   size_t uxDataLength, uxCount;
-                                   const uint8_t * pucByte;
-
-                                   /* Find the total length of the IP packet. */
-                                   uxDataLength = ipNUMERIC_CAST( size_t, FreeRTOS_ntohs( pxICMPPacket->xIPHeader.usPayloadLength ) );
-
-                                   uxNeededSize = ( size_t ) ( ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv6_HEADER + uxDataLength );
-
-                                   if( uxNeededSize > pxNetworkBuffer->xDataLength )
+                                case ipICMP_PING_REPLY_IPv6:
                                    {
-                                       FreeRTOS_printf( ( "Too small\n" ) );
-                                       break;
-                                   }
+                                       ePingReplyStatus_t eStatus = eSuccess;
+                                       /* MISRA Ref 11.3.1 [Misaligned access] */
+                                       /* More details at: https://github.com/FreeRTOS/FreeRTOS-Plus-TCP/blob/main/MISRA.md#rule-113 */
+                                       /* coverity[misra_c_2012_rule_11_3_violation] */
+                                       const ICMPEcho_IPv6_t * pxICMPEchoHeader = ( ( const ICMPEcho_IPv6_t * ) pxICMPHeader_IPv6 );
+                                       size_t uxDataLength, uxCount;
+                                       const uint8_t * pucByte;
 
-                                   if( uxDataLength < sizeof( *pxICMPEchoHeader ) )
-                                   {
-                                       break;
-                                   }
+                                       /* Find the total length of the IP packet. */
+                                       uxDataLength = ipNUMERIC_CAST( size_t, FreeRTOS_ntohs( pxICMPPacket->xIPHeader.usPayloadLength ) );
 
-                                   uxDataLength = uxDataLength - sizeof( *pxICMPEchoHeader );
+                                       uxNeededSize = ( size_t ) ( ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv6_HEADER + uxDataLength );
 
-                                   /* Find the first byte of the data within the ICMP packet. */
-                                   pucByte = ( const uint8_t * ) pxICMPEchoHeader;
-                                   pucByte = &( pucByte[ sizeof( *pxICMPEchoHeader ) ] );
-
-                                   /* Check each byte. */
-                                   for( uxCount = 0; uxCount < uxDataLength; uxCount++ )
-                                   {
-                                       if( *pucByte != ( uint8_t ) ipECHO_DATA_FILL_BYTE )
+                                       if( uxNeededSize > pxNetworkBuffer->xDataLength )
                                        {
-                                           eStatus = eInvalidData;
+                                           FreeRTOS_printf( ( "Too small\n" ) );
                                            break;
                                        }
 
-                                       pucByte++;
-                                   }
+                                       if( uxDataLength < sizeof( *pxICMPEchoHeader ) )
+                                       {
+                                           break;
+                                       }
 
-                                   /* Call back into the application to pass it the result. */
-                                   vApplicationPingReplyHook( eStatus, pxICMPEchoHeader->usIdentifier );
-                               }
-                               break;
+                                       uxDataLength = uxDataLength - sizeof( *pxICMPEchoHeader );
+
+                                       /* Find the first byte of the data within the ICMP packet. */
+                                       pucByte = ( const uint8_t * ) pxICMPEchoHeader;
+                                       pucByte = &( pucByte[ sizeof( *pxICMPEchoHeader ) ] );
+
+                                       /* Check each byte. */
+                                       for( uxCount = 0; uxCount < uxDataLength; uxCount++ )
+                                       {
+                                           if( *pucByte != ( uint8_t ) ipECHO_DATA_FILL_BYTE )
+                                           {
+                                               eStatus = eInvalidData;
+                                               break;
+                                           }
+
+                                           pucByte++;
+                                       }
+
+                                       /* Call back into the application to pass it the result. */
+                                       vApplicationPingReplyHook( eStatus, pxICMPEchoHeader->usIdentifier );
+                                   }
+                                   break;
                         #endif /* ( ipconfigSUPPORT_OUTGOING_PINGS != 0 ) */
                     case ipICMP_NEIGHBOR_SOLICITATION_IPv6:
                        {
@@ -2049,7 +2049,6 @@
                                               eResult ) );
 
                            #if ( ipconfigUSE_RA != 0 )
-
                                /* Receive a NA ( Neighbour Advertisement ) message to see if a chosen IP-address is already in use.
                                 * This is important during SLAAC. */
                                vReceiveNA( pxNetworkBuffer );
@@ -2064,10 +2063,10 @@
                         break;
 
                         #if ( ipconfigUSE_RA != 0 )
-                            case ipICMP_ROUTER_ADVERTISEMENT_IPv6:
-                                /* Size check is done inside vReceiveRA */
-                                vReceiveRA( pxNetworkBuffer );
-                                break;
+                                case ipICMP_ROUTER_ADVERTISEMENT_IPv6:
+                                    /* Size check is done inside vReceiveRA */
+                                    vReceiveRA( pxNetworkBuffer );
+                                    break;
                         #endif /* ( ipconfigUSE_RA != 0 ) */
 
                     default:
@@ -2158,16 +2157,16 @@
             pxNetworkBuffer->xDataLength = ( size_t ) ( ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv6_HEADER + uxICMPSize );
 
             #if ( ipconfigDRIVER_INCLUDED_TX_IP_CHECKSUM == 0 )
-            {
-                /* calculate the ICMPv6 checksum for outgoing package */
-                ( void ) usGenerateProtocolChecksum( pxNetworkBuffer->pucEthernetBuffer, pxNetworkBuffer->xDataLength, pdTRUE );
-            }
+                {
+                    /* calculate the ICMPv6 checksum for outgoing package */
+                    ( void ) usGenerateProtocolChecksum( pxNetworkBuffer->pucEthernetBuffer, pxNetworkBuffer->xDataLength, pdTRUE );
+                }
             #else
-            {
-                /* Many EMAC peripherals will only calculate the ICMP checksum
-                 * correctly if the field is nulled beforehand. */
-                pxICMPHeader_IPv6->usChecksum = 0;
-            }
+                {
+                    /* Many EMAC peripherals will only calculate the ICMP checksum
+                     * correctly if the field is nulled beforehand. */
+                    pxICMPHeader_IPv6->usChecksum = 0;
+                }
             #endif
 
             /* Set the parameter 'bReleaseAfterSend'. */
