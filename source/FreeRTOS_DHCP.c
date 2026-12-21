@@ -247,10 +247,16 @@
                 {
                     pxIterator = pxNetworkEndPoints;
 
-                    /* Find the end-point with given transaction ID. */
+                    /* Find the end-point with given transaction ID.  Only IPv4
+                     * end-points that run the DHCPv4 client may be selected: the
+                     * xDHCPData of an IPv6 end-point holds DHCPv6 state, and a
+                     * DHCPv4 reply that echoes a DHCPv6 transaction ID must not be
+                     * delivered to it. */
                     while( pxIterator != NULL )
                     {
-                        if( pxDHCPMessage->ulTransactionID == FreeRTOS_htonl( pxIterator->xDHCPData.ulTransactionId ) )
+                        if( ( pxIterator->bits.bIPv6 == pdFALSE_UNSIGNED ) &&
+                            ( END_POINT_USES_DHCP( pxIterator ) ) &&
+                            ( pxDHCPMessage->ulTransactionID == FreeRTOS_htonl( pxIterator->xDHCPData.ulTransactionId ) ) )
                         {
                             break;
                         }
@@ -439,21 +445,21 @@
                 FreeRTOS_debug_printf( ( "vDHCPProcess: giving up %lu > %lu ticks\n", ( unsigned long ) EP_DHCPData.xDHCPTxPeriod, ( unsigned long ) ipconfigMAXIMUM_DISCOVER_TX_PERIOD ) );
 
                 #if ( ipconfigDHCP_FALL_BACK_AUTO_IP != 0 )
-                {
-                    /* Only use a fake Ack if the default IP address == 0x00
-                     * and the link local addressing is used.  Start searching
-                     * a free LinkLayer IP-address.  Next state will be
-                     * 'eGetLinkLayerAddress'. */
-                    prvPrepareLinkLayerIPLookUp( pxEndPoint );
+                    {
+                        /* Only use a fake Ack if the default IP address == 0x00
+                         * and the link local addressing is used.  Start searching
+                         * a free LinkLayer IP-address.  Next state will be
+                         * 'eGetLinkLayerAddress'. */
+                        prvPrepareLinkLayerIPLookUp( pxEndPoint );
 
-                    /* Setting an IP address manually so set to not using
-                     * leased address mode. */
-                    EP_DHCPData.eDHCPState = eGetLinkLayerAddress;
-                }
+                        /* Setting an IP address manually so set to not using
+                         * leased address mode. */
+                        EP_DHCPData.eDHCPState = eGetLinkLayerAddress;
+                    }
                 #else
-                {
-                    xGivingUp = pdTRUE;
-                }
+                    {
+                        xGivingUp = pdTRUE;
+                    }
                 #endif /* ipconfigDHCP_FALL_BACK_AUTO_IP */
             }
         }
@@ -762,33 +768,33 @@
                     break;
 
                     #if ( ipconfigDHCP_FALL_BACK_AUTO_IP != 0 )
-                        case eGetLinkLayerAddress:
+                            case eGetLinkLayerAddress:
 
-                            if( ( xTaskGetTickCount() - EP_DHCPData.xDHCPTxTime ) > EP_DHCPData.xDHCPTxPeriod )
-                            {
-                                if( xARPHadIPClash == pdFALSE )
+                                if( ( xTaskGetTickCount() - EP_DHCPData.xDHCPTxTime ) > EP_DHCPData.xDHCPTxPeriod )
                                 {
-                                    /* ARP OK. proceed. */
-                                    iptraceDHCP_SUCCEEDED( EP_DHCPData.ulOfferedIPAddress );
+                                    if( xARPHadIPClash == pdFALSE )
+                                    {
+                                        /* ARP OK. proceed. */
+                                        iptraceDHCP_SUCCEEDED( EP_DHCPData.ulOfferedIPAddress );
 
-                                    /* Auto-IP succeeded, the default configured IP-address will
-                                     * be used.  Now call vIPNetworkUpCalls() to send the
-                                     * network-up event and start the ARP timer. */
-                                    vIPNetworkUpCalls( pxEndPoint );
+                                        /* Auto-IP succeeded, the default configured IP-address will
+                                         * be used.  Now call vIPNetworkUpCalls() to send the
+                                         * network-up event and start the ARP timer. */
+                                        vIPNetworkUpCalls( pxEndPoint );
 
-                                    EP_DHCPData.eDHCPState = eNotUsingLeasedAddress;
+                                        EP_DHCPData.eDHCPState = eNotUsingLeasedAddress;
+                                    }
+                                    else
+                                    {
+                                        /* ARP clashed - try another IP address. */
+                                        prvPrepareLinkLayerIPLookUp( pxEndPoint );
+
+                                        /* Setting an IP address manually so set to not using leased
+                                         * address mode. */
+                                        EP_DHCPData.eDHCPState = eGetLinkLayerAddress;
+                                    }
                                 }
-                                else
-                                {
-                                    /* ARP clashed - try another IP address. */
-                                    prvPrepareLinkLayerIPLookUp( pxEndPoint );
-
-                                    /* Setting an IP address manually so set to not using leased
-                                     * address mode. */
-                                    EP_DHCPData.eDHCPState = eGetLinkLayerAddress;
-                                }
-                            }
-                            break;
+                                break;
                     #endif /* ipconfigDHCP_FALL_BACK_AUTO_IP */
 
                 case eLeasedAddress:
@@ -1464,32 +1470,32 @@
             ( void ) memcpy( &( pucUDPPayloadBuffer[ dhcpFIRST_OPTION_BYTE_OFFSET ] ), pucOptionsArray, *pxOptionsArraySize );
 
             #if ( ipconfigDHCP_REGISTER_HOSTNAME == 1 )
-            {
-                /* With this option, the hostname can be registered as well which makes
-                 * it easier to lookup a device in a router's list of DHCP clients. */
-
-                /* Point to where the OPTION_END was stored to add data. */
-                uint8_t * pucPtr = &( pucUDPPayloadBuffer[ dhcpFIRST_OPTION_BYTE_OFFSET + ( *pxOptionsArraySize - 1U ) ] );
-                pucPtr[ 0U ] = dhcpIPv4_DNS_HOSTNAME_OPTIONS_CODE;
-                pucPtr[ 1U ] = ( uint8_t ) uxNameLength;
-
-                /*
-                 * Use helper variables for memcpy() to remain
-                 * compliant with MISRA Rule 21.15.  These should be
-                 * optimized away.
-                 */
-                if( pucHostName != NULL )
                 {
-                    /* memcpy() helper variables for MISRA Rule 21.15 compliance*/
-                    const void * pvCopySource = pucHostName;
-                    void * pvCopyDest = &pucPtr[ 2U ];
+                    /* With this option, the hostname can be registered as well which makes
+                     * it easier to lookup a device in a router's list of DHCP clients. */
 
-                    ( void ) memcpy( pvCopyDest, pvCopySource, uxNameLength );
+                    /* Point to where the OPTION_END was stored to add data. */
+                    uint8_t * pucPtr = &( pucUDPPayloadBuffer[ dhcpFIRST_OPTION_BYTE_OFFSET + ( *pxOptionsArraySize - 1U ) ] );
+                    pucPtr[ 0U ] = dhcpIPv4_DNS_HOSTNAME_OPTIONS_CODE;
+                    pucPtr[ 1U ] = ( uint8_t ) uxNameLength;
+
+                    /*
+                     * Use helper variables for memcpy() to remain
+                     * compliant with MISRA Rule 21.15.  These should be
+                     * optimized away.
+                     */
+                    if( pucHostName != NULL )
+                    {
+                        /* memcpy() helper variables for MISRA Rule 21.15 compliance*/
+                        const void * pvCopySource = pucHostName;
+                        void * pvCopyDest = &pucPtr[ 2U ];
+
+                        ( void ) memcpy( pvCopyDest, pvCopySource, uxNameLength );
+                    }
+
+                    pucPtr[ 2U + uxNameLength ] = ( uint8_t ) dhcpOPTION_END_BYTE;
+                    *pxOptionsArraySize += ( size_t ) ( 2U + uxNameLength );
                 }
-
-                pucPtr[ 2U + uxNameLength ] = ( uint8_t ) dhcpOPTION_END_BYTE;
-                *pxOptionsArraySize += ( size_t ) ( 2U + uxNameLength );
-            }
             #endif /* if ( ipconfigDHCP_REGISTER_HOSTNAME == 1 ) */
 
             /* Map in the client identifier. */

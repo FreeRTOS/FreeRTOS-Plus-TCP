@@ -436,9 +436,9 @@ void vNetworkSocketsInit( void )
     vListInitialise( &xBoundUDPSocketsList );
 
     #if ( ipconfigUSE_TCP == 1 )
-    {
-        vListInitialise( &xBoundTCPSocketsList );
-    }
+        {
+            vListInitialise( &xBoundTCPSocketsList );
+        }
     #endif /* ipconfigUSE_TCP == 1 */
 }
 /*-----------------------------------------------------------*/
@@ -473,41 +473,41 @@ static BaseType_t prvDetermineSocketSize( BaseType_t xDomain,
     {
         /* Only Ethernet is currently supported. */
         #if ( ( ipconfigUSE_IPv4 != 0 ) && ( ipconfigUSE_IPv6 == 0 ) )
-        {
-            if( xDomain != FREERTOS_AF_INET )
             {
-                xReturn = pdFAIL;
-            }
+                if( xDomain != FREERTOS_AF_INET )
+                {
+                    xReturn = pdFAIL;
+                }
 
-            configASSERT( xDomain == FREERTOS_AF_INET );
-        }
+                configASSERT( xDomain == FREERTOS_AF_INET );
+            }
         #elif ( ( ipconfigUSE_IPv4 == 0 ) && ( ipconfigUSE_IPv6 != 0 ) )
-        {
-            if( xDomain != FREERTOS_AF_INET6 )
             {
-                xReturn = pdFAIL;
-            }
+                if( xDomain != FREERTOS_AF_INET6 )
+                {
+                    xReturn = pdFAIL;
+                }
 
-            configASSERT( xDomain == FREERTOS_AF_INET6 );
-        }
+                configASSERT( xDomain == FREERTOS_AF_INET6 );
+            }
         #else /* if ( ( ipconfigUSE_IPv4 != 0 ) && ( ipconfigUSE_IPv6 == 0 ) ) */
-        {
-            if( ( xDomain != FREERTOS_AF_INET ) && ( xDomain != FREERTOS_AF_INET6 ) )
             {
-                xReturn = pdFAIL;
-            }
+                if( ( xDomain != FREERTOS_AF_INET ) && ( xDomain != FREERTOS_AF_INET6 ) )
+                {
+                    xReturn = pdFAIL;
+                }
 
-            configASSERT( ( xDomain == FREERTOS_AF_INET ) || ( xDomain == FREERTOS_AF_INET6 ) );
-        }
+                configASSERT( ( xDomain == FREERTOS_AF_INET ) || ( xDomain == FREERTOS_AF_INET6 ) );
+            }
         #endif /* if ( ( ipconfigUSE_IPv4 != 0 ) && ( ipconfigUSE_IPv6 == 0 ) ) */
 
         /* Check if the UDP socket-list has been initialised. */
         configASSERT( listLIST_IS_INITIALISED( &xBoundUDPSocketsList ) );
         #if ( ipconfigUSE_TCP == 1 )
-        {
-            /* Check if the TCP socket-list has been initialised. */
-            configASSERT( listLIST_IS_INITIALISED( &xBoundTCPSocketsList ) );
-        }
+            {
+                /* Check if the TCP socket-list has been initialised. */
+                configASSERT( listLIST_IS_INITIALISED( &xBoundTCPSocketsList ) );
+            }
         #endif /* ipconfigUSE_TCP == 1 */
 
         if( xProtocol == FREERTOS_IPPROTO_UDP )
@@ -582,15 +582,15 @@ static BaseType_t prvDetermineSocketSize( BaseType_t xDomain,
         pxSocket->u.xTCP.uxTxStreamSize = ( size_t ) FreeRTOS_round_up( ipconfigTCP_TX_BUFFER_LENGTH, ipconfigTCP_MSS );
         /* Use half of the buffer size of the TCP windows */
         #if ( ipconfigUSE_TCP_WIN == 1 )
-        {
-            pxSocket->u.xTCP.uxRxWinSize = FreeRTOS_max_size_t( 1U, ( pxSocket->u.xTCP.uxRxStreamSize / 2U ) / ipconfigTCP_MSS );
-            pxSocket->u.xTCP.uxTxWinSize = FreeRTOS_max_size_t( 1U, ( pxSocket->u.xTCP.uxTxStreamSize / 2U ) / ipconfigTCP_MSS );
-        }
+            {
+                pxSocket->u.xTCP.uxRxWinSize = FreeRTOS_max_size_t( 1U, ( pxSocket->u.xTCP.uxRxStreamSize / 2U ) / ipconfigTCP_MSS );
+                pxSocket->u.xTCP.uxTxWinSize = FreeRTOS_max_size_t( 1U, ( pxSocket->u.xTCP.uxTxStreamSize / 2U ) / ipconfigTCP_MSS );
+            }
         #else
-        {
-            pxSocket->u.xTCP.uxRxWinSize = 1U;
-            pxSocket->u.xTCP.uxTxWinSize = 1U;
-        }
+            {
+                pxSocket->u.xTCP.uxRxWinSize = 1U;
+                pxSocket->u.xTCP.uxTxWinSize = 1U;
+            }
         #endif
 
         /* The above values are just defaults, and can be overridden by
@@ -704,17 +704,17 @@ Socket_t FreeRTOS_socket( BaseType_t xDomain,
 
             switch( xDomain ) /* LCOV_EXCL_BR_LINE Exclude this because domain is checked at the begin of this function. */
             {
-                #if ( ipconfigUSE_IPv6 != 0 )
+            #if ( ipconfigUSE_IPv6 != 0 )
                     case FREERTOS_AF_INET6:
                         pxSocket->bits.bIsIPv6 = ipTRUE_BOOL;
                         break;
-                #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+            #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
-                #if ( ipconfigUSE_IPv4 != 0 )
+            #if ( ipconfigUSE_IPv4 != 0 )
                     case FREERTOS_AF_INET:
                         pxSocket->bits.bIsIPv6 = ipFALSE_BOOL;
                         break;
-                #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+            #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
                 default: /* LCOV_EXCL_LINE Exclude this because domain is checked at the begin of this function. */
                     FreeRTOS_debug_printf( ( "FreeRTOS_socket: Undefined xDomain \n" ) );
@@ -733,9 +733,9 @@ Socket_t FreeRTOS_socket( BaseType_t xDomain,
                 vListInitialise( &( pxSocket->u.xUDP.xWaitingPacketsList ) );
 
                 #if ( ipconfigUDP_MAX_RX_PACKETS > 0U )
-                {
-                    pxSocket->u.xUDP.uxMaxPackets = ( UBaseType_t ) ipconfigUDP_MAX_RX_PACKETS;
-                }
+                    {
+                        pxSocket->u.xUDP.uxMaxPackets = ( UBaseType_t ) ipconfigUDP_MAX_RX_PACKETS;
+                    }
                 #endif /* ipconfigUDP_MAX_RX_PACKETS > 0 */
             }
 
@@ -986,14 +986,14 @@ Socket_t FreeRTOS_socket( BaseType_t xDomain,
             uxResult = xEventGroupWaitBits( pxSocketSet->xSelectGroup, ( ( EventBits_t ) eSELECT_ALL ), pdFALSE, pdFALSE, xRemainingTime );
 
             #if ( ipconfigSUPPORT_SIGNALS != 0 )
-            {
-                if( ( uxResult & ( ( EventBits_t ) eSELECT_INTR ) ) != 0U )
                 {
-                    ( void ) xEventGroupClearBits( pxSocketSet->xSelectGroup, ( EventBits_t ) eSELECT_INTR );
-                    FreeRTOS_debug_printf( ( "FreeRTOS_select: interrupted\n" ) );
-                    break;
+                    if( ( uxResult & ( ( EventBits_t ) eSELECT_INTR ) ) != 0U )
+                    {
+                        ( void ) xEventGroupClearBits( pxSocketSet->xSelectGroup, ( EventBits_t ) eSELECT_INTR );
+                        FreeRTOS_debug_printf( ( "FreeRTOS_select: interrupted\n" ) );
+                        break;
+                    }
                 }
-            }
             #endif /* ipconfigSUPPORT_SIGNALS */
 
             /* Have the IP-task find the socket which had an event */
@@ -1038,19 +1038,19 @@ Socket_t FreeRTOS_socket( BaseType_t xDomain,
 
         xSelectEvent.eEventType = eSocketSelectEvent;
         #if ( ipconfigSELECT_USES_NOTIFY != 0 )
-        {
-            xSelectMessage.pxSocketSet = pxSocketSet;
-            xSelectMessage.xTaskhandle = xTaskGetCurrentTaskHandle();
-            xSelectEvent.pvData = &( xSelectMessage );
-        }
+            {
+                xSelectMessage.pxSocketSet = pxSocketSet;
+                xSelectMessage.xTaskhandle = xTaskGetCurrentTaskHandle();
+                xSelectEvent.pvData = &( xSelectMessage );
+            }
         #else
-        {
-            xSelectEvent.pvData = pxSocketSet;
+            {
+                xSelectEvent.pvData = pxSocketSet;
 
-            /* while the IP-task works on the request, the API will block on
-             * 'eSELECT_CALL_IP'.  So clear it first. */
-            ( void ) xEventGroupClearBits( pxSocketSet->xSelectGroup, ( EventBits_t ) eSELECT_CALL_IP );
-        }
+                /* while the IP-task works on the request, the API will block on
+                 * 'eSELECT_CALL_IP'.  So clear it first. */
+                ( void ) xEventGroupClearBits( pxSocketSet->xSelectGroup, ( EventBits_t ) eSELECT_CALL_IP );
+            }
         #endif /* if ( ipconfigSELECT_USES_NOTIFY != 0 ) */
 
         /* Now send the socket select event */
@@ -1064,13 +1064,13 @@ Socket_t FreeRTOS_socket( BaseType_t xDomain,
             /* As soon as the IP-task is ready, it will set 'eSELECT_CALL_IP' to
              * wakeup the calling API */
             #if ( ipconfigSELECT_USES_NOTIFY != 0 )
-            {
-                ( void ) ulTaskNotifyTake( pdFALSE, portMAX_DELAY );
-            }
+                {
+                    ( void ) ulTaskNotifyTake( pdFALSE, portMAX_DELAY );
+                }
             #else
-            {
-                ( void ) xEventGroupWaitBits( pxSocketSet->xSelectGroup, ( EventBits_t ) eSELECT_CALL_IP, pdTRUE, pdFALSE, portMAX_DELAY );
-            }
+                {
+                    ( void ) xEventGroupWaitBits( pxSocketSet->xSelectGroup, ( EventBits_t ) eSELECT_CALL_IP, pdTRUE, pdFALSE, portMAX_DELAY );
+                }
             #endif
         }
     }
@@ -1109,11 +1109,11 @@ static NetworkBufferDescriptor_t * prvRecvFromWaitForPacket( FreeRTOS_Socket_t c
             if( xRemainingTime == ( TickType_t ) 0 )
             {
                 #if ( ipconfigSUPPORT_SIGNALS != 0 )
-                {
-                    /* Just check for the interrupt flag. */
-                    xEventBits = xEventGroupWaitBits( pxSocket->xEventGroup, ( EventBits_t ) eSOCKET_INTR,
-                                                      pdTRUE /*xClearOnExit*/, pdFALSE /*xWaitAllBits*/, socketDONT_BLOCK );
-                }
+                    {
+                        /* Just check for the interrupt flag. */
+                        xEventBits = xEventGroupWaitBits( pxSocket->xEventGroup, ( EventBits_t ) eSOCKET_INTR,
+                                                          pdTRUE /*xClearOnExit*/, pdFALSE /*xWaitAllBits*/, socketDONT_BLOCK );
+                    }
                 #endif /* ipconfigSUPPORT_SIGNALS */
                 break;
             }
@@ -1137,22 +1137,22 @@ static NetworkBufferDescriptor_t * prvRecvFromWaitForPacket( FreeRTOS_Socket_t c
                                           pdTRUE /*xClearOnExit*/, pdFALSE /*xWaitAllBits*/, xRemainingTime );
 
         #if ( ipconfigSUPPORT_SIGNALS != 0 )
-        {
-            if( ( xEventBits & ( EventBits_t ) eSOCKET_INTR ) != 0U )
             {
-                if( ( xEventBits & ( EventBits_t ) eSOCKET_RECEIVE ) != 0U )
+                if( ( xEventBits & ( EventBits_t ) eSOCKET_INTR ) != 0U )
                 {
-                    /* Shouldn't have cleared the eSOCKET_RECEIVE flag. */
-                    ( void ) xEventGroupSetBits( pxSocket->xEventGroup, ( EventBits_t ) eSOCKET_RECEIVE );
-                }
+                    if( ( xEventBits & ( EventBits_t ) eSOCKET_RECEIVE ) != 0U )
+                    {
+                        /* Shouldn't have cleared the eSOCKET_RECEIVE flag. */
+                        ( void ) xEventGroupSetBits( pxSocket->xEventGroup, ( EventBits_t ) eSOCKET_RECEIVE );
+                    }
 
-                break;
+                    break;
+                }
             }
-        }
         #else /* if ( ipconfigSUPPORT_SIGNALS != 0 ) */
-        {
-            ( void ) xEventBits;
-        }
+            {
+                ( void ) xEventBits;
+            }
         #endif /* ipconfigSUPPORT_SIGNALS */
 
         lPacketCount = ( BaseType_t ) listCURRENT_LIST_LENGTH( &( pxSocket->u.xUDP.xWaitingPacketsList ) );
@@ -1293,17 +1293,17 @@ int32_t FreeRTOS_recvfrom( const ConstSocket_t xSocket,
             {
                 switch( uxIPHeaderSizePacket( pxNetworkBuffer ) )
                 {
-                    #if ( ipconfigUSE_IPv4 != 0 )
+                #if ( ipconfigUSE_IPv4 != 0 )
                         case ipSIZE_OF_IPv4_HEADER:
                             uxPayloadOffset = xRecv_Update_IPv4( pxNetworkBuffer, pxSourceAddress );
                             break;
-                    #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+                #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-                    #if ( ipconfigUSE_IPv6 != 0 )
+                #if ( ipconfigUSE_IPv6 != 0 )
                         case ipSIZE_OF_IPv6_HEADER:
                             uxPayloadOffset = xRecv_Update_IPv6( pxNetworkBuffer, pxSourceAddress );
                             break;
-                    #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+                #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
                     default:
                         /* MISRA 16.4 Compliance */
@@ -1409,17 +1409,17 @@ static int32_t prvSendUDPPacket( const FreeRTOS_Socket_t * pxSocket,
 
     switch( pxDestinationAddress->sin_family ) /* LCOV_EXCL_BR_LINE Exclude this line because default case is checked before calling. */
     {
-        #if ( ipconfigUSE_IPv6 != 0 )
+    #if ( ipconfigUSE_IPv6 != 0 )
             case FREERTOS_AF_INET6:
                 ( void ) xSend_UDP_Update_IPv6( pxNetworkBuffer, pxDestinationAddress );
                 break;
-        #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+    #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
-        #if ( ipconfigUSE_IPv4 != 0 )
+    #if ( ipconfigUSE_IPv4 != 0 )
             case FREERTOS_AF_INET4:
                 ( void ) xSend_UDP_Update_IPv4( pxNetworkBuffer, pxDestinationAddress );
                 break;
-        #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+    #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
         default:   /* LCOV_EXCL_LINE Exclude this line because default case is checked before calling. */
             /* MISRA 16.4 Compliance */
@@ -1443,12 +1443,12 @@ static int32_t prvSendUDPPacket( const FreeRTOS_Socket_t * pxSocket,
         /* The packet was successfully sent to the IP task. */
         lReturn = ( int32_t ) uxTotalDataLength;
         #if ( ipconfigUSE_CALLBACKS == 1 )
-        {
-            if( ipconfigIS_VALID_PROG_ADDRESS( pxSocket->u.xUDP.pxHandleSent ) )
             {
-                pxSocket->u.xUDP.pxHandleSent( ( FreeRTOS_Socket_t * ) pxSocket, uxTotalDataLength );
+                if( ipconfigIS_VALID_PROG_ADDRESS( pxSocket->u.xUDP.pxHandleSent ) )
+                {
+                    pxSocket->u.xUDP.pxHandleSent( ( FreeRTOS_Socket_t * ) pxSocket, uxTotalDataLength );
+                }
             }
-        }
         #endif /* ipconfigUSE_CALLBACKS */
     }
     else
@@ -1605,19 +1605,19 @@ int32_t FreeRTOS_sendto( Socket_t xSocket,
 
     switch( pxDestinationAddress->sin_family )
     {
-        #if ( ipconfigUSE_IPv6 != 0 )
+    #if ( ipconfigUSE_IPv6 != 0 )
             case FREERTOS_AF_INET6:
                 uxMaxPayloadLength = ipconfigNETWORK_MTU - ( ipSIZE_OF_IPv6_HEADER + ipSIZE_OF_UDP_HEADER );
                 uxPayloadOffset = ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv6_HEADER + ipSIZE_OF_UDP_HEADER;
                 break;
-        #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+    #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
-        #if ( ipconfigUSE_IPv4 != 0 )
+    #if ( ipconfigUSE_IPv4 != 0 )
             case FREERTOS_AF_INET4:
                 uxMaxPayloadLength = ipconfigNETWORK_MTU - ( ipSIZE_OF_IPv4_HEADER + ipSIZE_OF_UDP_HEADER );
                 uxPayloadOffset = ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv4_HEADER + ipSIZE_OF_UDP_HEADER;
                 break;
-        #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+    #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
         default:
             FreeRTOS_debug_printf( ( "FreeRTOS_sendto: Undefined sin_family \n" ) );
@@ -1720,19 +1720,19 @@ BaseType_t FreeRTOS_bind( Socket_t xSocket,
         {
             switch( pxAddress->sin_family )
             {
-                #if ( ipconfigUSE_IPv6 != 0 )
+            #if ( ipconfigUSE_IPv6 != 0 )
                     case FREERTOS_AF_INET6:
                         ( void ) memcpy( pxSocket->xLocalAddress.xIP_IPv6.ucBytes, pxAddress->sin_address.xIP_IPv6.ucBytes, sizeof( pxSocket->xLocalAddress.xIP_IPv6.ucBytes ) );
                         pxSocket->bits.bIsIPv6 = ipTRUE_BOOL;
                         break;
-                #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+            #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
-                #if ( ipconfigUSE_IPv4 != 0 )
+            #if ( ipconfigUSE_IPv4 != 0 )
                     case FREERTOS_AF_INET4:
                         pxSocket->xLocalAddress.ulIP_IPv4 = FreeRTOS_ntohl( pxAddress->sin_address.ulIP_IPv4 );
                         pxSocket->bits.bIsIPv6 = ipFALSE_BOOL;
                         break;
-                #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+            #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
                 default:
                     FreeRTOS_debug_printf( ( "FreeRTOS_bind: Undefined sin_family \n" ) );
@@ -1854,18 +1854,18 @@ static BaseType_t prvSocketBindAdd( FreeRTOS_Socket_t * pxSocket,
              * by calling xPortHasUDPSocket() then the IP-task must temporarily
              * suspend the scheduler to keep the list in a consistent state. */
             #if ( ipconfigETHERNET_DRIVER_FILTERS_PACKETS == 1 )
-            {
-                vTaskSuspendAll();
-            }
+                {
+                    vTaskSuspendAll();
+                }
             #endif /* ipconfigETHERNET_DRIVER_FILTERS_PACKETS */
 
             /* Add the socket to 'xBoundUDPSocketsList' or 'xBoundTCPSocketsList' */
             vListInsertEnd( pxSocketList, &( pxSocket->xBoundSocketListItem ) );
 
             #if ( ipconfigETHERNET_DRIVER_FILTERS_PACKETS == 1 )
-            {
-                ( void ) xTaskResumeAll();
-            }
+                {
+                    ( void ) xTaskResumeAll();
+                }
             #endif /* ipconfigETHERNET_DRIVER_FILTERS_PACKETS */
         }
     }
@@ -1918,28 +1918,28 @@ BaseType_t vSocketBind( FreeRTOS_Socket_t * pxSocket,
     ( void ) uxAddressLength;
 
     #if ( ipconfigALLOW_SOCKET_SEND_WITHOUT_BIND == 1 )
-    {
-        /* pxAddress will be NULL if sendto() was called on a socket without the
-         * socket being bound to an address. In this case, automatically allocate
-         * an address to the socket.  There is a small chance that the allocated
-         * port will already be in use - if that is the case, then the check below
-         * [pxListFindListItemWithValue()] will result in an error being returned. */
-        if( pxAddress == NULL )
         {
-            pxAddress = &xAddress;
-            /* Clear the address: */
-            ( void ) memset( pxAddress, 0, sizeof( struct freertos_sockaddr ) );
+            /* pxAddress will be NULL if sendto() was called on a socket without the
+             * socket being bound to an address. In this case, automatically allocate
+             * an address to the socket.  There is a small chance that the allocated
+             * port will already be in use - if that is the case, then the check below
+             * [pxListFindListItemWithValue()] will result in an error being returned. */
+            if( pxAddress == NULL )
+            {
+                pxAddress = &xAddress;
+                /* Clear the address: */
+                ( void ) memset( pxAddress, 0, sizeof( struct freertos_sockaddr ) );
 
-            if( pxSocket->bits.bIsIPv6 != ipFALSE_BOOL )
-            {
-                pxAddress->sin_family = FREERTOS_AF_INET6;
-            }
-            else
-            {
-                pxAddress->sin_family = FREERTOS_AF_INET;
+                if( pxSocket->bits.bIsIPv6 != ipFALSE_BOOL )
+                {
+                    pxAddress->sin_family = FREERTOS_AF_INET6;
+                }
+                else
+                {
+                    pxAddress->sin_family = FREERTOS_AF_INET;
+                }
             }
         }
-    }
     #endif /* ipconfigALLOW_SOCKET_SEND_WITHOUT_BIND == 1 */
 
     /* Sockets must be bound before calling FreeRTOS_sendto() if
@@ -2024,25 +2024,25 @@ BaseType_t FreeRTOS_closesocket( Socket_t xSocket )
     else
     {
         #if ( ipconfigUSE_CALLBACKS == 1 )
-        {
-            #if ( ipconfigUSE_TCP == 1 )
-                if( pxSocket->ucProtocol == ( uint8_t ) FREERTOS_IPPROTO_TCP )
-                {
-                    /* Make sure that IP-task won't call the user callback's anymore */
-                    pxSocket->u.xTCP.pxHandleConnected = NULL;
-                    pxSocket->u.xTCP.pxHandleReceive = NULL;
-                    pxSocket->u.xTCP.pxHandleSent = NULL;
-                }
-                else
-            #endif /* ipconfigUSE_TCP == 1 */
-
-            if( pxSocket->ucProtocol == ( uint8_t ) FREERTOS_IPPROTO_UDP )
             {
-                /* Clear the two UDP handlers. */
-                pxSocket->u.xUDP.pxHandleReceive = NULL;
-                pxSocket->u.xUDP.pxHandleSent = NULL;
+                #if ( ipconfigUSE_TCP == 1 )
+                    if( pxSocket->ucProtocol == ( uint8_t ) FREERTOS_IPPROTO_TCP )
+                    {
+                        /* Make sure that IP-task won't call the user callback's anymore */
+                        pxSocket->u.xTCP.pxHandleConnected = NULL;
+                        pxSocket->u.xTCP.pxHandleReceive = NULL;
+                        pxSocket->u.xTCP.pxHandleSent = NULL;
+                    }
+                    else
+                #endif /* ipconfigUSE_TCP == 1 */
+
+                if( pxSocket->ucProtocol == ( uint8_t ) FREERTOS_IPPROTO_UDP )
+                {
+                    /* Clear the two UDP handlers. */
+                    pxSocket->u.xUDP.pxHandleReceive = NULL;
+                    pxSocket->u.xUDP.pxHandleSent = NULL;
+                }
             }
-        }
         #endif /* ipconfigUSE_CALLBACKS == 1 */
 
         /* Let the IP task close the socket to keep it synchronised with the
@@ -2082,40 +2082,40 @@ void * vSocketClose( FreeRTOS_Socket_t * pxSocket )
     NetworkBufferDescriptor_t * pxNetworkBuffer;
 
     #if ( ipconfigUSE_TCP == 1 )
-    {
-        /* For TCP: clean up a little more. */
-        if( pxSocket->ucProtocol == ( uint8_t ) FREERTOS_IPPROTO_TCP )
         {
-            #if ( ipconfigUSE_TCP_WIN == 1 )
+            /* For TCP: clean up a little more. */
+            if( pxSocket->ucProtocol == ( uint8_t ) FREERTOS_IPPROTO_TCP )
             {
-                if( pxSocket->u.xTCP.pxAckMessage != NULL )
+                #if ( ipconfigUSE_TCP_WIN == 1 )
+                    {
+                        if( pxSocket->u.xTCP.pxAckMessage != NULL )
+                        {
+                            vReleaseNetworkBufferAndDescriptor( pxSocket->u.xTCP.pxAckMessage );
+                        }
+
+                        /* Free the resources which were claimed by the tcpWin member */
+                        vTCPWindowDestroy( &pxSocket->u.xTCP.xTCPWindow );
+                    }
+                #endif /* ipconfigUSE_TCP_WIN */
+
+                /* Free the input and output streams */
+                if( pxSocket->u.xTCP.rxStream != NULL )
                 {
-                    vReleaseNetworkBufferAndDescriptor( pxSocket->u.xTCP.pxAckMessage );
+                    iptraceMEM_STATS_DELETE( pxSocket->u.xTCP.rxStream );
+                    vPortFreeLarge( pxSocket->u.xTCP.rxStream );
                 }
 
-                /* Free the resources which were claimed by the tcpWin member */
-                vTCPWindowDestroy( &pxSocket->u.xTCP.xTCPWindow );
-            }
-            #endif /* ipconfigUSE_TCP_WIN */
+                if( pxSocket->u.xTCP.txStream != NULL )
+                {
+                    iptraceMEM_STATS_DELETE( pxSocket->u.xTCP.txStream );
+                    vPortFreeLarge( pxSocket->u.xTCP.txStream );
+                }
 
-            /* Free the input and output streams */
-            if( pxSocket->u.xTCP.rxStream != NULL )
-            {
-                iptraceMEM_STATS_DELETE( pxSocket->u.xTCP.rxStream );
-                vPortFreeLarge( pxSocket->u.xTCP.rxStream );
+                /* In case this is a child socket, make sure the child-count of the
+                 * parent socket is decreased. */
+                prvTCPSetSocketCount( pxSocket );
             }
-
-            if( pxSocket->u.xTCP.txStream != NULL )
-            {
-                iptraceMEM_STATS_DELETE( pxSocket->u.xTCP.txStream );
-                vPortFreeLarge( pxSocket->u.xTCP.txStream );
-            }
-
-            /* In case this is a child socket, make sure the child-count of the
-             * parent socket is decreased. */
-            prvTCPSetSocketCount( pxSocket );
         }
-    }
     #endif /* ipconfigUSE_TCP == 1 */
 
     /* Socket must be unbound first, to ensure no more packets are queued on
@@ -2126,17 +2126,17 @@ void * vSocketClose( FreeRTOS_Socket_t * pxSocket )
          * by calling xPortHasUDPSocket(), then the IP-task must temporarily
          * suspend the scheduler to keep the list in a consistent state. */
         #if ( ipconfigETHERNET_DRIVER_FILTERS_PACKETS == 1 )
-        {
-            vTaskSuspendAll();
-        }
+            {
+                vTaskSuspendAll();
+            }
         #endif /* ipconfigETHERNET_DRIVER_FILTERS_PACKETS */
 
         ( void ) uxListRemove( &( pxSocket->xBoundSocketListItem ) );
 
         #if ( ipconfigETHERNET_DRIVER_FILTERS_PACKETS == 1 )
-        {
-            ( void ) xTaskResumeAll();
-        }
+            {
+                ( void ) xTaskResumeAll();
+            }
         #endif /* ipconfigETHERNET_DRIVER_FILTERS_PACKETS */
     }
 
@@ -2158,15 +2158,15 @@ void * vSocketClose( FreeRTOS_Socket_t * pxSocket )
     }
 
     #if ( ipconfigUSE_TCP == 1 ) && ( ipconfigHAS_DEBUG_PRINTF != 0 )
-    {
-        if( pxSocket->ucProtocol == ( uint8_t ) FREERTOS_IPPROTO_TCP )
         {
-            FreeRTOS_debug_printf( ( "FreeRTOS_closesocket[%s]: buffers %lu socks %lu\n",
-                                     prvSocketProps( pxSocket ),
-                                     uxGetNumberOfFreeNetworkBuffers(),
-                                     listCURRENT_LIST_LENGTH( &xBoundTCPSocketsList ) ) );
+            if( pxSocket->ucProtocol == ( uint8_t ) FREERTOS_IPPROTO_TCP )
+            {
+                FreeRTOS_debug_printf( ( "FreeRTOS_closesocket[%s]: buffers %lu socks %lu\n",
+                                         prvSocketProps( pxSocket ),
+                                         uxGetNumberOfFreeNetworkBuffers(),
+                                         listCURRENT_LIST_LENGTH( &xBoundTCPSocketsList ) ) );
+            }
         }
-    }
     #endif /* ( ipconfigUSE_TCP == 1 ) && ( ipconfigHAS_DEBUG_PRINTF != 0 ) */
 
     /* And finally, after all resources have been freed, free the socket space */
@@ -2187,14 +2187,14 @@ void * vSocketClose( FreeRTOS_Socket_t * pxSocket )
             {
                 switch( pxSocket->bits.bIsIPv6 ) /* LCOV_EXCL_BR_LINE Exclude this line because default case is not counted. */
                 {
-                    /* The use of snprintf() is discouraged by the MISRA rules.
-                     * This code however, is only active when logging is used. */
+                /* The use of snprintf() is discouraged by the MISRA rules.
+                 * This code however, is only active when logging is used. */
 
-                    /* The format '%pip' takes an string of 16 bytes as
-                     * a parameter, which is an IPv6 address.
-                     * See printf-stdarg.c */
+                /* The format '%pip' takes an string of 16 bytes as
+                 * a parameter, which is an IPv6 address.
+                 * See printf-stdarg.c */
 
-                    #if ( ipconfigUSE_IPv4 != 0 )
+                #if ( ipconfigUSE_IPv4 != 0 )
                         case ipFALSE_BOOL:
                             ( void ) snprintf( pucSocketProps, sizeof( pucSocketProps ), "%xip port %u to %xip port %u",
                                                ( unsigned ) pxSocket->xLocalAddress.ulIP_IPv4,
@@ -2202,9 +2202,9 @@ void * vSocketClose( FreeRTOS_Socket_t * pxSocket )
                                                ( unsigned ) pxSocket->u.xTCP.xRemoteIP.ulIP_IPv4,
                                                pxSocket->u.xTCP.usRemotePort );
                             break;
-                    #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+                #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-                    #if ( ipconfigUSE_IPv6 != 0 )
+                #if ( ipconfigUSE_IPv6 != 0 )
                         case ipTRUE_BOOL:
                             ( void ) snprintf( pucSocketProps, sizeof( pucSocketProps ), "%pip port %u to %pip port %u",
                                                ( void * ) pxSocket->xLocalAddress.xIP_IPv6.ucBytes,
@@ -2212,7 +2212,7 @@ void * vSocketClose( FreeRTOS_Socket_t * pxSocket )
                                                ( void * ) pxSocket->u.xTCP.xRemoteIP.xIP_IPv6.ucBytes,
                                                pxSocket->u.xTCP.usRemotePort );
                             break;
-                    #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+                #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
                     default:
                         /* MISRA 16.4 Compliance */
@@ -2226,23 +2226,23 @@ void * vSocketClose( FreeRTOS_Socket_t * pxSocket )
         {
             switch( pxSocket->bits.bIsIPv6 ) /* LCOV_EXCL_BR_LINE Exclude this line because default case is not counted. */
             {
-                #if ( ipconfigUSE_IPv4 != 0 )
+            #if ( ipconfigUSE_IPv4 != 0 )
                     case ipFALSE_BOOL:
                         ( void ) snprintf( pucSocketProps, sizeof( pucSocketProps ),
                                            "%xip port %u",
                                            ( unsigned ) pxSocket->xLocalAddress.ulIP_IPv4,
                                            pxSocket->usLocalPort );
                         break;
-                #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+            #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-                #if ( ipconfigUSE_IPv6 != 0 )
+            #if ( ipconfigUSE_IPv6 != 0 )
                     case ipTRUE_BOOL:
                         ( void ) snprintf( pucSocketProps, sizeof( pucSocketProps ),
                                            "%pip port %u",
                                            ( void * ) pxSocket->xLocalAddress.xIP_IPv6.ucBytes,
                                            pxSocket->usLocalPort );
                         break;
-                #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+            #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
                 default:
                     /* MISRA 16.4 Compliance */
@@ -2316,16 +2316,23 @@ void * vSocketClose( FreeRTOS_Socket_t * pxSocket )
                 pxOtherSocket = ( ( FreeRTOS_Socket_t * ) listGET_LIST_ITEM_OWNER( pxIterator ) );
 
                 if( ( pxOtherSocket->u.xTCP.eTCPState == eTCP_LISTEN ) &&
-                    ( pxOtherSocket->usLocalPort == usLocalPort ) &&
-                    ( pxOtherSocket->u.xTCP.usChildCount != 0U ) )
+                    ( pxOtherSocket->usLocalPort == usLocalPort ) )
                 {
-                    pxOtherSocket->u.xTCP.usChildCount--;
-                    FreeRTOS_debug_printf( ( "Lost: Socket %u now has %u / %u child%s\n",
-                                             pxOtherSocket->usLocalPort,
-                                             pxOtherSocket->u.xTCP.usChildCount,
-                                             pxOtherSocket->u.xTCP.usBacklog,
-                                             ( pxOtherSocket->u.xTCP.usChildCount == 1U ) ? "" : "ren" ) );
-                    break;
+                    if( pxOtherSocket->u.xTCP.pxPeerSocket == pxSocketToDelete )
+                    {
+                        pxOtherSocket->u.xTCP.pxPeerSocket = NULL;
+                    }
+
+                    if( pxOtherSocket->u.xTCP.usChildCount != 0U )
+                    {
+                        pxOtherSocket->u.xTCP.usChildCount--;
+                        FreeRTOS_debug_printf( ( "Lost: Socket %u now has %u / %u child%s\n",
+                                                 pxOtherSocket->usLocalPort,
+                                                 pxOtherSocket->u.xTCP.usChildCount,
+                                                 pxOtherSocket->u.xTCP.usBacklog,
+                                                 ( pxOtherSocket->u.xTCP.usChildCount == 1U ) ? "" : "ren" ) );
+                        break;
+                    }
                 }
             }
         }
@@ -2422,36 +2429,36 @@ void * vSocketClose( FreeRTOS_Socket_t * pxSocket )
         BaseType_t xReturn = 0;
 
         #if ( ipconfigUSE_TCP == 1 )
-        {
-            UBaseType_t uxProtocol;
+            {
+                UBaseType_t uxProtocol;
 
-            if( ( lOptionName == FREERTOS_SO_UDP_RECV_HANDLER ) ||
-                ( lOptionName == FREERTOS_SO_UDP_SENT_HANDLER ) )
-            {
-                uxProtocol = ( UBaseType_t ) FREERTOS_IPPROTO_UDP;
-            }
-            else
-            {
-                uxProtocol = ( UBaseType_t ) FREERTOS_IPPROTO_TCP;
-            }
+                if( ( lOptionName == FREERTOS_SO_UDP_RECV_HANDLER ) ||
+                    ( lOptionName == FREERTOS_SO_UDP_SENT_HANDLER ) )
+                {
+                    uxProtocol = ( UBaseType_t ) FREERTOS_IPPROTO_UDP;
+                }
+                else
+                {
+                    uxProtocol = ( UBaseType_t ) FREERTOS_IPPROTO_TCP;
+                }
 
-            if( pxSocket->ucProtocol != ( uint8_t ) uxProtocol )
-            {
-                xReturn = -pdFREERTOS_ERRNO_EINVAL;
+                if( pxSocket->ucProtocol != ( uint8_t ) uxProtocol )
+                {
+                    xReturn = -pdFREERTOS_ERRNO_EINVAL;
+                }
             }
-        }
         #else /* if ( ipconfigUSE_TCP == 1 ) */
-        {
-            /* No need to check if the socket has the right
-             * protocol, because only UDP sockets can be created. */
-        }
+            {
+                /* No need to check if the socket has the right
+                 * protocol, because only UDP sockets can be created. */
+            }
         #endif /* ipconfigUSE_TCP */
 
         if( xReturn == 0 )
         {
             switch( lOptionName ) /* LCOV_EXCL_BR_LINE Exclude this line because default case is checked before calling. */
             {
-                #if ipconfigUSE_TCP == 1
+            #if ipconfigUSE_TCP == 1
                     case FREERTOS_SO_TCP_CONN_HANDLER:
                         pxSocket->u.xTCP.pxHandleConnected = ( ( const F_TCP_UDP_Handler_t * ) pvOptionValue )->pxOnTCPConnected;
                         break;
@@ -2463,7 +2470,7 @@ void * vSocketClose( FreeRTOS_Socket_t * pxSocket )
                     case FREERTOS_SO_TCP_SENT_HANDLER:
                         pxSocket->u.xTCP.pxHandleSent = ( ( const F_TCP_UDP_Handler_t * ) pvOptionValue )->pxOnTCPSent;
                         break;
-                #endif /* ipconfigUSE_TCP */
+            #endif /* ipconfigUSE_TCP */
                 case FREERTOS_SO_UDP_RECV_HANDLER:
                     pxSocket->u.xUDP.pxHandleReceive = ( ( const F_TCP_UDP_Handler_t * ) pvOptionValue )->pxOnUDPReceive;
                     break;
@@ -2527,15 +2534,15 @@ void * vSocketClose( FreeRTOS_Socket_t * pxSocket )
             }
 
             #if ( ipconfigUSE_TCP_WIN == 1 )
-            {
-                pxTCP->uxRxWinSize = ( uint32_t ) pxProps->lRxWinSize; /* Fixed value: size of the TCP reception window */
-                pxTCP->uxTxWinSize = ( uint32_t ) pxProps->lTxWinSize; /* Fixed value: size of the TCP transmit window */
-            }
+                {
+                    pxTCP->uxRxWinSize = ( uint32_t ) pxProps->lRxWinSize; /* Fixed value: size of the TCP reception window */
+                    pxTCP->uxTxWinSize = ( uint32_t ) pxProps->lTxWinSize; /* Fixed value: size of the TCP transmit window */
+                }
             #else
-            {
-                pxTCP->uxRxWinSize = 1U;
-                pxTCP->uxTxWinSize = 1U;
-            }
+                {
+                    pxTCP->uxRxWinSize = 1U;
+                    pxTCP->uxTxWinSize = 1U;
+                }
             #endif
 
             /* In case the socket has already initialised its tcpWin,
@@ -2840,16 +2847,16 @@ BaseType_t FreeRTOS_setsockopt( Socket_t xSocket,
                 break;
 
                 #if ( ipconfigUDP_MAX_RX_PACKETS > 0U )
-                    case FREERTOS_SO_UDP_MAX_RX_PACKETS:
+                        case FREERTOS_SO_UDP_MAX_RX_PACKETS:
 
-                        if( pxSocket->ucProtocol != ( uint8_t ) FREERTOS_IPPROTO_UDP )
-                        {
-                            break; /* will return -pdFREERTOS_ERRNO_EINVAL */
-                        }
+                            if( pxSocket->ucProtocol != ( uint8_t ) FREERTOS_IPPROTO_UDP )
+                            {
+                                break; /* will return -pdFREERTOS_ERRNO_EINVAL */
+                            }
 
-                        pxSocket->u.xUDP.uxMaxPackets = *( ( const UBaseType_t * ) pvOptionValue );
-                        xReturn = 0;
-                        break;
+                            pxSocket->u.xUDP.uxMaxPackets = *( ( const UBaseType_t * ) pvOptionValue );
+                            xReturn = 0;
+                            break;
                 #endif /* ipconfigUDP_MAX_RX_PACKETS */
 
             case FREERTOS_SO_UDPCKSUM_OUT:
@@ -2871,81 +2878,80 @@ BaseType_t FreeRTOS_setsockopt( Socket_t xSocket,
 
                 #if ( ipconfigUSE_CALLBACKS == 1 )
                     #if ( ipconfigUSE_TCP == 1 )
-                        case FREERTOS_SO_TCP_CONN_HANDLER: /* Set a callback for (dis)connection events */
-                        case FREERTOS_SO_TCP_RECV_HANDLER: /* Install a callback for receiving TCP data. Supply pointer to 'F_TCP_UDP_Handler_t' (see below) */
-                        case FREERTOS_SO_TCP_SENT_HANDLER: /* Install a callback for sending TCP data. Supply pointer to 'F_TCP_UDP_Handler_t' (see below) */
+                            case FREERTOS_SO_TCP_CONN_HANDLER: /* Set a callback for (dis)connection events */
+                            case FREERTOS_SO_TCP_RECV_HANDLER: /* Install a callback for receiving TCP data. Supply pointer to 'F_TCP_UDP_Handler_t' (see below) */
+                            case FREERTOS_SO_TCP_SENT_HANDLER: /* Install a callback for sending TCP data. Supply pointer to 'F_TCP_UDP_Handler_t' (see below) */
                     #endif /* ipconfigUSE_TCP */
-                    case FREERTOS_SO_UDP_RECV_HANDLER:     /* Install a callback for receiving UDP data. Supply pointer to 'F_TCP_UDP_Handler_t' (see below) */
-                    case FREERTOS_SO_UDP_SENT_HANDLER:     /* Install a callback for sending UDP data. Supply pointer to 'F_TCP_UDP_Handler_t' (see below) */
-                        xReturn = prvSetOptionCallback( pxSocket, lOptionName, pvOptionValue );
-                        break;
+                        case FREERTOS_SO_UDP_RECV_HANDLER:     /* Install a callback for receiving UDP data. Supply pointer to 'F_TCP_UDP_Handler_t' (see below) */
+                        case FREERTOS_SO_UDP_SENT_HANDLER:     /* Install a callback for sending UDP data. Supply pointer to 'F_TCP_UDP_Handler_t' (see below) */
+                            xReturn = prvSetOptionCallback( pxSocket, lOptionName, pvOptionValue );
+                            break;
                 #endif /* ipconfigUSE_CALLBACKS */
 
                 #if ( ipconfigSOCKET_HAS_USER_SEMAPHORE != 0 )
-
-                    /* Each socket has a semaphore on which the using task normally
-                     * sleeps. */
-                    case FREERTOS_SO_SET_SEMAPHORE:
-                        pxSocket->pxUserSemaphore = *( ( SemaphoreHandle_t * ) pvOptionValue );
-                        xReturn = 0;
-                        break;
+                        /* Each socket has a semaphore on which the using task normally
+                         * sleeps. */
+                        case FREERTOS_SO_SET_SEMAPHORE:
+                            pxSocket->pxUserSemaphore = *( ( SemaphoreHandle_t * ) pvOptionValue );
+                            xReturn = 0;
+                            break;
                 #endif /* ipconfigSOCKET_HAS_USER_SEMAPHORE */
 
                 #if ( ipconfigSOCKET_HAS_USER_WAKE_CALLBACK != 0 )
-                    case FREERTOS_SO_WAKEUP_CALLBACK:
+                        case FREERTOS_SO_WAKEUP_CALLBACK:
 
-                        /* Each socket can have a callback function that is executed
-                         * when there is an event the socket's owner might want to
-                         * process. */
+                            /* Each socket can have a callback function that is executed
+                             * when there is an event the socket's owner might want to
+                             * process. */
 
-                        /* The type cast of the pointer expression "A" to
-                         * type "B" removes const qualifier from the pointed to type. */
+                            /* The type cast of the pointer expression "A" to
+                             * type "B" removes const qualifier from the pointed to type. */
 
-                        ipconfigISO_STRICTNESS_VIOLATION_START;
+                            ipconfigISO_STRICTNESS_VIOLATION_START;
 
-                        /* MISRA Ref 11.8.1 [Function pointer and use of const pointer] */
-                        /* More details at: https://github.com/FreeRTOS/FreeRTOS-Plus-TCP/blob/main/MISRA.md#rule-118 */
+                            /* MISRA Ref 11.8.1 [Function pointer and use of const pointer] */
+                            /* More details at: https://github.com/FreeRTOS/FreeRTOS-Plus-TCP/blob/main/MISRA.md#rule-118 */
 
-                        /* MISRA Ref 11.1.1 [ Conversion between pointer to
-                         * a function and another type ] */
-                        /* More details at: https://github.com/FreeRTOS/FreeRTOS-Plus-TCP/blob/main/MISRA.md#rule-111 */
-                        /* coverity[misra_c_2012_rule_11_8_violation] */
-                        /* coverity[misra_c_2012_rule_11_1_violation] */
-                        pxSocket->pxUserWakeCallback = ( SocketWakeupCallback_t ) pvOptionValue;
-                        ipconfigISO_STRICTNESS_VIOLATION_END;
-                        xReturn = 0;
-                        break;
+                            /* MISRA Ref 11.1.1 [ Conversion between pointer to
+                             * a function and another type ] */
+                            /* More details at: https://github.com/FreeRTOS/FreeRTOS-Plus-TCP/blob/main/MISRA.md#rule-111 */
+                            /* coverity[misra_c_2012_rule_11_8_violation] */
+                            /* coverity[misra_c_2012_rule_11_1_violation] */
+                            pxSocket->pxUserWakeCallback = ( SocketWakeupCallback_t ) pvOptionValue;
+                            ipconfigISO_STRICTNESS_VIOLATION_END;
+                            xReturn = 0;
+                            break;
                 #endif /* ipconfigSOCKET_HAS_USER_WAKE_CALLBACK */
 
                 #if ( ipconfigUSE_TCP != 0 )
-                    case FREERTOS_SO_SET_LOW_HIGH_WATER:
-                        xReturn = prvSetOptionLowHighWater( pxSocket, pvOptionValue );
-                        break;
+                        case FREERTOS_SO_SET_LOW_HIGH_WATER:
+                            xReturn = prvSetOptionLowHighWater( pxSocket, pvOptionValue );
+                            break;
 
-                    case FREERTOS_SO_SNDBUF: /* Set the size of the send buffer, in units of MSS (TCP only) */
-                    case FREERTOS_SO_RCVBUF: /* Set the size of the receive buffer, in units of MSS (TCP only) */
-                        xReturn = prvSockopt_so_buffer( pxSocket, lOptionName, pvOptionValue );
-                        break;
+                        case FREERTOS_SO_SNDBUF: /* Set the size of the send buffer, in units of MSS (TCP only) */
+                        case FREERTOS_SO_RCVBUF: /* Set the size of the receive buffer, in units of MSS (TCP only) */
+                            xReturn = prvSockopt_so_buffer( pxSocket, lOptionName, pvOptionValue );
+                            break;
 
-                    case FREERTOS_SO_WIN_PROPERTIES: /* Set all buffer and window properties in one call, parameter is pointer to WinProperties_t */
-                        xReturn = prvSetOptionTCPWindows( pxSocket, pvOptionValue );
-                        break;
+                        case FREERTOS_SO_WIN_PROPERTIES: /* Set all buffer and window properties in one call, parameter is pointer to WinProperties_t */
+                            xReturn = prvSetOptionTCPWindows( pxSocket, pvOptionValue );
+                            break;
 
-                    case FREERTOS_SO_REUSE_LISTEN_SOCKET: /* If true, the server-socket will turn into a connected socket */
-                        xReturn = prvSetOptionReuseListenSocket( pxSocket, pvOptionValue );
-                        break;
+                        case FREERTOS_SO_REUSE_LISTEN_SOCKET: /* If true, the server-socket will turn into a connected socket */
+                            xReturn = prvSetOptionReuseListenSocket( pxSocket, pvOptionValue );
+                            break;
 
-                    case FREERTOS_SO_CLOSE_AFTER_SEND: /* As soon as the last byte has been transmitted, finalise the connection */
-                        xReturn = prvSetOptionCloseAfterSend( pxSocket, pvOptionValue );
-                        break;
+                        case FREERTOS_SO_CLOSE_AFTER_SEND: /* As soon as the last byte has been transmitted, finalise the connection */
+                            xReturn = prvSetOptionCloseAfterSend( pxSocket, pvOptionValue );
+                            break;
 
-                    case FREERTOS_SO_SET_FULL_SIZE: /* Refuse to send packets smaller than MSS  */
-                        xReturn = prvSetOptionSetFullSize( pxSocket, pvOptionValue );
-                        break;
+                        case FREERTOS_SO_SET_FULL_SIZE: /* Refuse to send packets smaller than MSS  */
+                            xReturn = prvSetOptionSetFullSize( pxSocket, pvOptionValue );
+                            break;
 
-                    case FREERTOS_SO_STOP_RX: /* Refuse to receive more packets. */
-                        xReturn = prvSetOptionStopRX( pxSocket, pvOptionValue );
-                        break;
+                        case FREERTOS_SO_STOP_RX: /* Refuse to receive more packets. */
+                            xReturn = prvSetOptionStopRX( pxSocket, pvOptionValue );
+                            break;
                 #endif /* ipconfigUSE_TCP == 1 */
 
             default:
@@ -3199,17 +3205,17 @@ BaseType_t FreeRTOS_inet_pton( BaseType_t xAddressFamily,
     /* Printable string to struct sockaddr. */
     switch( xAddressFamily )
     {
-        #if ( ipconfigUSE_IPv4 != 0 )
+    #if ( ipconfigUSE_IPv4 != 0 )
             case FREERTOS_AF_INET:
                 xResult = FreeRTOS_inet_pton4( pcSource, pvDestination );
                 break;
-        #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+    #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-        #if ( ipconfigUSE_IPv6 != 0 )
+    #if ( ipconfigUSE_IPv6 != 0 )
             case FREERTOS_AF_INET6:
                 xResult = FreeRTOS_inet_pton6( pcSource, pvDestination );
                 break;
-        #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+    #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
         default:
             xResult = -pdFREERTOS_ERRNO_EAFNOSUPPORT;
@@ -3245,17 +3251,17 @@ const char * FreeRTOS_inet_ntop( BaseType_t xAddressFamily,
     /* Printable struct sockaddr to string. */
     switch( xAddressFamily )
     {
-        #if ( ipconfigUSE_IPv4 != 0 )
+    #if ( ipconfigUSE_IPv4 != 0 )
             case FREERTOS_AF_INET4:
                 pcResult = FreeRTOS_inet_ntop4( pvSource, pcDestination, uxSize );
                 break;
-        #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+    #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-        #if ( ipconfigUSE_IPv6 != 0 )
+    #if ( ipconfigUSE_IPv6 != 0 )
             case FREERTOS_AF_INET6:
                 pcResult = FreeRTOS_inet_ntop6( pvSource, pcDestination, uxSize );
                 break;
-        #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+    #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
         default:
             /* errno should be set to pdFREERTOS_ERRNO_EAFNOSUPPORT. */
@@ -3496,7 +3502,7 @@ size_t FreeRTOS_GetLocalAddress( ConstSocket_t xSocket,
 
     switch( pxSocket->bits.bIsIPv6 ) /* LCOV_EXCL_BR_LINE Exclude this line because default case is not counted. */
     {
-        #if ( ipconfigUSE_IPv4 != 0 )
+    #if ( ipconfigUSE_IPv4 != 0 )
             case ipFALSE_BOOL:
                 pxAddress->sin_family = FREERTOS_AF_INET;
                 pxAddress->sin_len = ( uint8_t ) sizeof( *pxAddress );
@@ -3506,9 +3512,9 @@ size_t FreeRTOS_GetLocalAddress( ConstSocket_t xSocket,
                 /* Local port on this machine. */
                 pxAddress->sin_port = FreeRTOS_htons( pxSocket->usLocalPort );
                 break;
-        #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+    #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-        #if ( ipconfigUSE_IPv6 != 0 )
+    #if ( ipconfigUSE_IPv6 != 0 )
             case ipTRUE_BOOL:
                 pxAddress->sin_family = FREERTOS_AF_INET6;
                 /* IP address of local machine. */
@@ -3516,7 +3522,7 @@ size_t FreeRTOS_GetLocalAddress( ConstSocket_t xSocket,
                 /* Local port on this machine. */
                 pxAddress->sin_port = FreeRTOS_htons( pxSocket->usLocalPort );
                 break;
-        #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+    #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
         default:
             /* MISRA 16.4 Compliance */
@@ -3538,38 +3544,38 @@ void vSocketWakeUpUser( FreeRTOS_Socket_t * pxSocket )
 /* _HT_ must work this out, now vSocketWakeUpUser will be called for any important
  * event or transition */
     #if ( ipconfigSOCKET_HAS_USER_SEMAPHORE == 1 )
-    {
-        if( pxSocket->pxUserSemaphore != NULL )
         {
-            ( void ) xSemaphoreGive( pxSocket->pxUserSemaphore );
+            if( pxSocket->pxUserSemaphore != NULL )
+            {
+                ( void ) xSemaphoreGive( pxSocket->pxUserSemaphore );
+            }
         }
-    }
     #endif /* ipconfigSOCKET_HAS_USER_SEMAPHORE */
 
     #if ( ipconfigSOCKET_HAS_USER_WAKE_CALLBACK == 1 )
-    {
-        if( pxSocket->pxUserWakeCallback != NULL )
         {
-            pxSocket->pxUserWakeCallback( pxSocket );
+            if( pxSocket->pxUserWakeCallback != NULL )
+            {
+                pxSocket->pxUserWakeCallback( pxSocket );
+            }
         }
-    }
     #endif /* ipconfigSOCKET_HAS_USER_WAKE_CALLBACK */
 
     #if ( ipconfigSUPPORT_SELECT_FUNCTION == 1 )
-    {
-        if( pxSocket->pxSocketSet != NULL )
         {
-            EventBits_t xSelectBits = ( pxSocket->xEventBits >> SOCKET_EVENT_BIT_COUNT ) & ( ( EventBits_t ) eSELECT_ALL );
-
-            if( xSelectBits != 0U )
+            if( pxSocket->pxSocketSet != NULL )
             {
-                pxSocket->xSocketBits |= xSelectBits;
-                ( void ) xEventGroupSetBits( pxSocket->pxSocketSet->xSelectGroup, xSelectBits );
-            }
-        }
+                EventBits_t xSelectBits = ( pxSocket->xEventBits >> SOCKET_EVENT_BIT_COUNT ) & ( ( EventBits_t ) eSELECT_ALL );
 
-        pxSocket->xEventBits &= ( EventBits_t ) eSOCKET_ALL;
-    }
+                if( xSelectBits != 0U )
+                {
+                    pxSocket->xSocketBits |= xSelectBits;
+                    ( void ) xEventGroupSetBits( pxSocket->pxSocketSet->xSelectGroup, xSelectBits );
+                }
+            }
+
+            pxSocket->xEventBits &= ( EventBits_t ) eSOCKET_ALL;
+        }
     #endif /* ipconfigSUPPORT_SELECT_FUNCTION */
 
     if( ( pxSocket->xEventGroup != NULL ) && ( pxSocket->xEventBits != 0U ) )
@@ -3717,7 +3723,7 @@ void vSocketWakeUpUser( FreeRTOS_Socket_t * pxSocket )
 
                 switch( pxAddress->sin_family )
                 {
-                    #if ( ipconfigUSE_IPv6 != 0 )
+                #if ( ipconfigUSE_IPv6 != 0 )
                         case FREERTOS_AF_INET6:
                             pxSocket->bits.bIsIPv6 = ipTRUE_BOOL;
                             FreeRTOS_printf( ( "FreeRTOS_connect: %u to %pip port %u\n",
@@ -3725,16 +3731,16 @@ void vSocketWakeUpUser( FreeRTOS_Socket_t * pxSocket )
                                                FreeRTOS_ntohs( pxAddress->sin_port ) ) );
                             ( void ) memcpy( pxSocket->u.xTCP.xRemoteIP.xIP_IPv6.ucBytes, pxAddress->sin_address.xIP_IPv6.ucBytes, ipSIZE_OF_IPv6_ADDRESS );
                             break;
-                    #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+                #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
-                    #if ( ipconfigUSE_IPv4 != 0 )
+                #if ( ipconfigUSE_IPv4 != 0 )
                         case FREERTOS_AF_INET4:
                             pxSocket->bits.bIsIPv6 = ipFALSE_BOOL;
                             FreeRTOS_printf( ( "FreeRTOS_connect: %u to %xip:%u\n",
                                                pxSocket->usLocalPort, ( unsigned int ) FreeRTOS_ntohl( pxAddress->sin_address.ulIP_IPv4 ), FreeRTOS_ntohs( pxAddress->sin_port ) ) );
                             pxSocket->u.xTCP.xRemoteIP.ulIP_IPv4 = FreeRTOS_ntohl( pxAddress->sin_address.ulIP_IPv4 );
                             break;
-                    #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+                #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
                     default:
                         FreeRTOS_debug_printf( ( "FreeRTOS_connect: Undefined sin_family \n" ) );
@@ -3941,7 +3947,7 @@ void vSocketWakeUpUser( FreeRTOS_Socket_t * pxSocket )
 
             switch( pxClientSocket->bits.bIsIPv6 ) /* LCOV_EXCL_BR_LINE Exclude this line because default case is not counted. */
             {
-                #if ( ipconfigUSE_IPv4 != 0 )
+            #if ( ipconfigUSE_IPv4 != 0 )
                     case ipFALSE_BOOL:
 
                         if( pxAddress != NULL )
@@ -3952,9 +3958,9 @@ void vSocketWakeUpUser( FreeRTOS_Socket_t * pxSocket )
                             pxAddress->sin_port = FreeRTOS_ntohs( pxClientSocket->u.xTCP.usRemotePort );
                         }
                         break;
-                #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+            #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-                #if ( ipconfigUSE_IPv6 != 0 )
+            #if ( ipconfigUSE_IPv6 != 0 )
                     case ipTRUE_BOOL:
 
                         if( pxAddress != NULL )
@@ -3965,7 +3971,7 @@ void vSocketWakeUpUser( FreeRTOS_Socket_t * pxSocket )
                             pxAddress->sin_port = FreeRTOS_ntohs( pxClientSocket->u.xTCP.usRemotePort );
                         }
                         break;
-                #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+            #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
                 default:
                     /* MISRA 16.4 Compliance */
@@ -4196,11 +4202,11 @@ void vSocketWakeUpUser( FreeRTOS_Socket_t * pxSocket )
                 if( xRemainingTime == ( TickType_t ) 0U )
                 {
                     #if ( ipconfigSUPPORT_SIGNALS != 0 )
-                    {
-                        /* Just check for the interrupt flag. */
-                        xEventBits = xEventGroupWaitBits( pxSocket->xEventGroup, ( EventBits_t ) eSOCKET_INTR,
-                                                          pdTRUE /*xClearOnExit*/, pdFALSE /*xWaitAllBits*/, socketDONT_BLOCK );
-                    }
+                        {
+                            /* Just check for the interrupt flag. */
+                            xEventBits = xEventGroupWaitBits( pxSocket->xEventGroup, ( EventBits_t ) eSOCKET_INTR,
+                                                              pdTRUE /*xClearOnExit*/, pdFALSE /*xWaitAllBits*/, socketDONT_BLOCK );
+                        }
                     #endif /* ipconfigSUPPORT_SIGNALS */
                     break;
                 }
@@ -4228,16 +4234,16 @@ void vSocketWakeUpUser( FreeRTOS_Socket_t * pxSocket )
                                               ( EventBits_t ) eSOCKET_RECEIVE | ( EventBits_t ) eSOCKET_CLOSED | ( EventBits_t ) eSOCKET_INTR,
                                               pdTRUE /*xClearOnExit*/, pdFALSE /*xWaitAllBits*/, xRemainingTime );
             #if ( ipconfigSUPPORT_SIGNALS != 0 )
-            {
-                if( ( xEventBits & ( EventBits_t ) eSOCKET_INTR ) != 0U )
                 {
-                    break;
+                    if( ( xEventBits & ( EventBits_t ) eSOCKET_INTR ) != 0U )
+                    {
+                        break;
+                    }
                 }
-            }
             #else
-            {
-                ( void ) xEventBits;
-            }
+                {
+                    ( void ) xEventBits;
+                }
             #endif /* ipconfigSUPPORT_SIGNALS */
 
             if( pxSocket->u.xTCP.rxStream != NULL )
@@ -4854,11 +4860,15 @@ void vSocketWakeUpUser( FreeRTOS_Socket_t * pxSocket )
         /* More details at: https://github.com/FreeRTOS/FreeRTOS-Plus-TCP/blob/main/MISRA.md#rule-113 */
         /* coverity[misra_c_2012_rule_11_3_violation] */
         const ListItem_t * pxEnd = ( ( const ListItem_t * ) &( xBoundTCPSocketsList.xListEnd ) );
+        const ListItem_t * pxIterator;
+
+        /* Close any socket whose close was deferred, before the walk starts. */
+        vSocketCloseNextTime( NULL );
 
         /* MISRA Ref 11.3.1 [Misaligned access] */
         /* More details at: https://github.com/FreeRTOS/FreeRTOS-Plus-TCP/blob/main/MISRA.md#rule-113 */
         /* coverity[misra_c_2012_rule_11_3_violation] */
-        const ListItem_t * pxIterator = ( const ListItem_t * ) listGET_HEAD_ENTRY( &xBoundTCPSocketsList );
+        pxIterator = ( const ListItem_t * ) listGET_HEAD_ENTRY( &xBoundTCPSocketsList );
 
         xLastTime = xNow;
 
@@ -5234,12 +5244,12 @@ void vSocketWakeUpUser( FreeRTOS_Socket_t * pxSocket )
         pxSocket->xEventBits |= ( EventBits_t ) eSOCKET_RECEIVE;
 
         #if ipconfigSUPPORT_SELECT_FUNCTION == 1
-        {
-            if( ( pxSocket->xSelectBits & ( EventBits_t ) eSELECT_READ ) != 0U )
             {
-                pxSocket->xEventBits |= ( ( ( EventBits_t ) eSELECT_READ ) << SOCKET_EVENT_BIT_COUNT );
+                if( ( pxSocket->xSelectBits & ( EventBits_t ) eSELECT_READ ) != 0U )
+                {
+                    pxSocket->xEventBits |= ( ( ( EventBits_t ) eSELECT_READ ) << SOCKET_EVENT_BIT_COUNT );
+                }
             }
-        }
         #endif
     }
 #endif /* ipconfigUSE_TCP */
@@ -5289,38 +5299,38 @@ void vSocketWakeUpUser( FreeRTOS_Socket_t * pxSocket )
         if( xResult >= 0 )
         {
             #if ( ipconfigUSE_CALLBACKS == 1 )
-            {
-                if( ( bHasHandler != pdFALSE ) && ( uxStreamBufferGetSize( pxStream ) == 0U ) && ( uxOffset == 0U ) && ( pcData != NULL ) )
                 {
-                    /* Data can be passed directly to the user because there is
-                     * no data in the RX-stream, it the new data must be stored
-                     * at offset zero, and a buffer 'pcData' is provided.
-                     */
-                    pucBuffer = pcData;
+                    if( ( bHasHandler != pdFALSE ) && ( uxStreamBufferGetSize( pxStream ) == 0U ) && ( uxOffset == 0U ) && ( pcData != NULL ) )
+                    {
+                        /* Data can be passed directly to the user because there is
+                         * no data in the RX-stream, it the new data must be stored
+                         * at offset zero, and a buffer 'pcData' is provided.
+                         */
+                        pucBuffer = pcData;
 
-                    /* Zero-copy for call-back: no need to add the bytes to the
-                     * stream, only the pointer will be advanced by uxStreamBufferAdd(). */
-                    pcData = NULL;
+                        /* Zero-copy for call-back: no need to add the bytes to the
+                         * stream, only the pointer will be advanced by uxStreamBufferAdd(). */
+                        pcData = NULL;
+                    }
                 }
-            }
             #endif /* ipconfigUSE_CALLBACKS */
 
             xResult = ( int32_t ) uxStreamBufferAdd( pxStream, uxOffset, pcData, ( size_t ) ulByteCount );
 
             #if ( ipconfigHAS_DEBUG_PRINTF != 0 )
-            {
-                if( xResult != ( int32_t ) ulByteCount )
                 {
-                    FreeRTOS_debug_printf( ( "lTCPAddRxdata: at %u: %d/%u bytes (tail %u head %u space %u front %u)\n",
-                                             ( unsigned int ) uxOffset,
-                                             ( int ) xResult,
-                                             ( unsigned int ) ulByteCount,
-                                             ( unsigned int ) pxStream->uxTail,
-                                             ( unsigned int ) pxStream->uxHead,
-                                             ( unsigned int ) uxStreamBufferFrontSpace( pxStream ),
-                                             ( unsigned int ) pxStream->uxFront ) );
+                    if( xResult != ( int32_t ) ulByteCount )
+                    {
+                        FreeRTOS_debug_printf( ( "lTCPAddRxdata: at %u: %d/%u bytes (tail %u head %u space %u front %u)\n",
+                                                 ( unsigned int ) uxOffset,
+                                                 ( int ) xResult,
+                                                 ( unsigned int ) ulByteCount,
+                                                 ( unsigned int ) pxStream->uxTail,
+                                                 ( unsigned int ) pxStream->uxHead,
+                                                 ( unsigned int ) uxStreamBufferFrontSpace( pxStream ),
+                                                 ( unsigned int ) pxStream->uxFront ) );
+                    }
                 }
-            }
             #endif /* ipconfigHAS_DEBUG_PRINTF */
 
             if( uxOffset == 0U )
@@ -5377,7 +5387,7 @@ void vSocketWakeUpUser( FreeRTOS_Socket_t * pxSocket )
              * IP address of remote machine. */
             switch( pxSocket->bits.bIsIPv6 ) /* LCOV_EXCL_BR_LINE Exclude this line because default case is not counted. */
             {
-                #if ( ipconfigUSE_IPv4 != 0 )
+            #if ( ipconfigUSE_IPv4 != 0 )
                     case ipFALSE_BOOL:
                         pxAddress->sin_len = ( uint8_t ) sizeof( *pxAddress );
                         pxAddress->sin_family = FREERTOS_AF_INET;
@@ -5388,9 +5398,9 @@ void vSocketWakeUpUser( FreeRTOS_Socket_t * pxSocket )
                         /* Port on remote machine. */
                         pxAddress->sin_port = FreeRTOS_htons( pxSocket->u.xTCP.usRemotePort );
                         break;
-                #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+            #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-                #if ( ipconfigUSE_IPv6 != 0 )
+            #if ( ipconfigUSE_IPv6 != 0 )
                     case ipTRUE_BOOL:
                         pxAddress->sin_family = FREERTOS_AF_INET6;
 
@@ -5400,7 +5410,7 @@ void vSocketWakeUpUser( FreeRTOS_Socket_t * pxSocket )
                         /* Port of remote machine. */
                         pxAddress->sin_port = FreeRTOS_htons( pxSocket->u.xTCP.usRemotePort );
                         break;
-                #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+            #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
                 default:
                     /* MISRA 16.4 Compliance */
@@ -5811,17 +5821,17 @@ BaseType_t FreeRTOS_GetIPType( ConstSocket_t xSocket )
 
     switch( pxSocket->bits.bIsIPv6 ) /* LCOV_EXCL_BR_LINE Exclude this line because default case is not counted. */
     {
-        #if ( ipconfigUSE_IPv4 != 0 )
+    #if ( ipconfigUSE_IPv4 != 0 )
             case ipFALSE_BOOL:
                 xResult = ( BaseType_t ) ipTYPE_IPv4;
                 break;
-        #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+    #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-        #if ( ipconfigUSE_IPv6 != 0 )
+    #if ( ipconfigUSE_IPv6 != 0 )
             case ipTRUE_BOOL:
                 xResult = ( BaseType_t ) ipTYPE_IPv6;
                 break;
-        #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+    #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
         default:
             /* MISRA 16.4 Compliance */
@@ -5871,19 +5881,19 @@ BaseType_t FreeRTOS_GetIPType( ConstSocket_t xSocket )
 
         switch( pxSocket->bits.bIsIPv6 ) /* LCOV_EXCL_BR_LINE Exclude this line because default case is not counted. */
         {
-            #if ( ipconfigUSE_IPv4 != 0 )
+        #if ( ipconfigUSE_IPv4 != 0 )
                 case ipFALSE_BOOL:
                     ( void ) snprintf( pcRemoteIp, sizeof( pcRemoteIp ), "%xip", ( unsigned ) pxSocket->u.xTCP.xRemoteIP.ulIP_IPv4 );
                     break;
-            #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+        #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-            #if ( ipconfigUSE_IPv6 != 0 )
+        #if ( ipconfigUSE_IPv6 != 0 )
                 case ipTRUE_BOOL:
                     ( void ) snprintf( pcRemoteIp,
                                        sizeof( pcRemoteIp ),
                                        "%pip", ( void * ) pxSocket->u.xTCP.xRemoteIP.xIP_IPv6.ucBytes );
                     break;
-            #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+        #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
             default:
                 /* MISRA 16.4 Compliance */
@@ -6155,12 +6165,12 @@ BaseType_t FreeRTOS_GetIPType( ConstSocket_t xSocket )
         xBitsToClear = ( xBitsToClear & ~xGroupBits ) & ( ( EventBits_t ) eSELECT_ALL );
 
         #if ( ipconfigSUPPORT_SIGNALS != 0 )
-        {
-            /* Maybe the socketset was signalled, but don't
-             * clear the 'eSELECT_INTR' bit here, as it will be used
-             * and cleared in FreeRTOS_select(). */
-            xBitsToClear &= ~( ( EventBits_t ) eSELECT_INTR );
-        }
+            {
+                /* Maybe the socketset was signalled, but don't
+                 * clear the 'eSELECT_INTR' bit here, as it will be used
+                 * and cleared in FreeRTOS_select(). */
+                xBitsToClear &= ~( ( EventBits_t ) eSELECT_INTR );
+            }
         #endif /* ipconfigSUPPORT_SIGNALS */
 
         if( xBitsToClear != 0U )

@@ -277,7 +277,7 @@ const MACAddress_t xMDNS_MacAddressIPv6 = { { 0x33, 0x33, 0x00, 0x00, 0x00, 0xFB
 
             switch( xFamily )
             {
-                #if ( ipconfigUSE_IPv4 != 0 )
+            #if ( ipconfigUSE_IPv4 != 0 )
                     case FREERTOS_AF_INET4:
                        {
                            /* ulChar2u32 reads from big-endian to host-endian. */
@@ -288,15 +288,15 @@ const MACAddress_t xMDNS_MacAddressIPv6 = { { 0x33, 0x33, 0x00, 0x00, 0x00, 0xFB
                            pxAddrInfo->ai_addrlen = ipSIZE_OF_IPv4_ADDRESS;
                        }
                        break;
-                #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+            #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-                #if ( ipconfigUSE_IPv6 != 0 )
+            #if ( ipconfigUSE_IPv6 != 0 )
                     case FREERTOS_AF_INET6:
                         pxAddrInfo->ai_family = FREERTOS_AF_INET6;
                         pxAddrInfo->ai_addrlen = ipSIZE_OF_IPv6_ADDRESS;
                         ( void ) memcpy( pxAddrInfo->xPrivateStorage.sockaddr.sin_address.xIP_IPv6.ucBytes, pucAddress, ipSIZE_OF_IPv6_ADDRESS );
                         break;
-                #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+            #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
                 default:
                     /* MISRA 16.4 Compliance */
@@ -406,13 +406,13 @@ const MACAddress_t xMDNS_MacAddressIPv6 = { { 0x33, 0x33, 0x00, 0x00, 0x00, 0xFB
             #endif
             {
                 #if ( ipconfigDNS_USE_CALLBACKS == 1 )
-                {
-                    ulResult = prvPrepareLookup( pcName, ppxResult, xFamily, pCallback, pvSearchID, uxTimeout );
-                }
+                    {
+                        ulResult = prvPrepareLookup( pcName, ppxResult, xFamily, pCallback, pvSearchID, uxTimeout );
+                    }
                 #else
-                {
-                    ulResult = prvPrepareLookup( pcName, ppxResult, xFamily );
-                }
+                    {
+                        ulResult = prvPrepareLookup( pcName, ppxResult, xFamily );
+                    }
                 #endif /* ( ipconfigDNS_USE_CALLBACKS == 1 ) */
 
                 if( ulResult != 0U )
@@ -508,7 +508,7 @@ const MACAddress_t xMDNS_MacAddressIPv6 = { { 0x33, 0x33, 0x00, 0x00, 0x00, 0xFB
             /* Check if the hostname given is actually an IP-address. */
             switch( xFamily ) /* LCOV_EXCL_BR_LINE - Family is always either FREERTOS_AF_INET or FREERTOS_AF_INET6. */
             {
-                #if ( ipconfigUSE_IPv4 != 0 )
+            #if ( ipconfigUSE_IPv4 != 0 )
                     case FREERTOS_AF_INET:
                         ulIPAddress = FreeRTOS_inet_addr( pcHostName );
 
@@ -519,9 +519,9 @@ const MACAddress_t xMDNS_MacAddressIPv6 = { { 0x33, 0x33, 0x00, 0x00, 0x00, 0xFB
                             *( ppxAddressInfo ) = pxNew_AddrInfo( pcHostName, FREERTOS_AF_INET4, ucBytes );
                         }
                         break;
-                #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+            #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-                #if ( ipconfigUSE_IPv6 != 0 )
+            #if ( ipconfigUSE_IPv6 != 0 )
                     case FREERTOS_AF_INET6:
                        {
                            IPv6_Address_t xAddress_IPv6;
@@ -541,7 +541,7 @@ const MACAddress_t xMDNS_MacAddressIPv6 = { { 0x33, 0x33, 0x00, 0x00, 0x00, 0xFB
                            }
                        }
                        break;
-                #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+            #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
                 default: /* LCOV_EXCL_LINE - Family is always either FREERTOS_AF_INET or FREERTOS_AF_INET6. */
                     /* MISRA 16.4 Compliance */
@@ -604,26 +604,26 @@ const MACAddress_t xMDNS_MacAddressIPv6 = { { 0x33, 0x33, 0x00, 0x00, 0x00, 0xFB
         #endif
 
         #if ( ipconfigUSE_DNS_CACHE != 0 )
-        {
-            if( pcHostName != NULL )
             {
-                size_t uxLength = strlen( pcHostName ) + 1U;
+                if( pcHostName != NULL )
+                {
+                    size_t uxLength = strlen( pcHostName ) + 1U;
 
-                if( uxLength <= ipconfigDNS_CACHE_NAME_LENGTH )
-                {
-                    /* The name is not too long. */
-                    xLengthOk = pdTRUE;
-                }
-                else
-                {
-                    FreeRTOS_printf( ( "prvPrepareLookup: name is too long ( %u > %u )\n",
-                                       ( unsigned ) uxLength,
-                                       ( unsigned ) ipconfigDNS_CACHE_NAME_LENGTH ) );
+                    if( uxLength <= ipconfigDNS_CACHE_NAME_LENGTH )
+                    {
+                        /* The name is not too long. */
+                        xLengthOk = pdTRUE;
+                    }
+                    else
+                    {
+                        FreeRTOS_printf( ( "prvPrepareLookup: name is too long ( %u > %u )\n",
+                                           ( unsigned ) uxLength,
+                                           ( unsigned ) ipconfigDNS_CACHE_NAME_LENGTH ) );
+                    }
                 }
             }
-        }
 
-        if( ( pcHostName != NULL ) && ( xLengthOk != pdFALSE ) )
+            if( ( pcHostName != NULL ) && ( xLengthOk != pdFALSE ) )
         #else /* if ( ipconfigUSE_DNS_CACHE != 0 ) */
             if( pcHostName != NULL )
         #endif /* ( ipconfigUSE_DNS_CACHE != 0 ) */
@@ -631,9 +631,9 @@ const MACAddress_t xMDNS_MacAddressIPv6 = { { 0x33, 0x33, 0x00, 0x00, 0x00, 0xFB
             /* If the supplied hostname is an IP address, put it in ppxAddressInfo
              * and return. */
             #if ( ipconfigINCLUDE_FULL_INET_ADDR == 1 )
-            {
-                ulIPAddress = prvPrepare_ReadIPAddress( pcHostName, xFamily, ppxAddressInfo );
-            }
+                {
+                    ulIPAddress = prvPrepare_ReadIPAddress( pcHostName, xFamily, ppxAddressInfo );
+                }
             #endif /* ipconfigINCLUDE_FULL_INET_ADDR == 1 */
 
             /* If a DNS cache is used then check the cache before issuing another DNS
@@ -672,30 +672,30 @@ const MACAddress_t xMDNS_MacAddressIPv6 = { { 0x33, 0x33, 0x00, 0x00, 0x00, 0xFB
             }
 
             #if ( ipconfigDNS_USE_CALLBACKS == 1 )
-            {
-                if( pCallbackFunction != NULL )
                 {
-                    if( ulIPAddress == 0U )
+                    if( pCallbackFunction != NULL )
                     {
-                        /* The user has provided a callback function, so do not block on recvfrom() */
-                        if( xHasRandom != pdFALSE )
+                        if( ulIPAddress == 0U )
                         {
-                            uxReadTimeOut_ticks = 0U;
-                            xReturnSetCallback = xDNSSetCallBack( pcHostName,
-                                                                  pvSearchID,
-                                                                  pCallbackFunction,
-                                                                  uxTimeout,
-                                                                  ( TickType_t ) uxIdentifier,
-                                                                  ( xFamily == FREERTOS_AF_INET6 ) ? pdTRUE : pdFALSE );
+                            /* The user has provided a callback function, so do not block on recvfrom() */
+                            if( xHasRandom != pdFALSE )
+                            {
+                                uxReadTimeOut_ticks = 0U;
+                                xReturnSetCallback = xDNSSetCallBack( pcHostName,
+                                                                      pvSearchID,
+                                                                      pCallbackFunction,
+                                                                      uxTimeout,
+                                                                      ( TickType_t ) uxIdentifier,
+                                                                      ( xFamily == FREERTOS_AF_INET6 ) ? pdTRUE : pdFALSE );
+                            }
+                        }
+                        else /* When ipconfigDNS_USE_CALLBACKS enabled, ppxAddressInfo is always non null. */
+                        {
+                            /* The IP address is known, do the call-back now. */
+                            pCallbackFunction( pcHostName, pvSearchID, *( ppxAddressInfo ) );
                         }
                     }
-                    else     /* When ipconfigDNS_USE_CALLBACKS enabled, ppxAddressInfo is always non null. */
-                    {
-                        /* The IP address is known, do the call-back now. */
-                        pCallbackFunction( pcHostName, pvSearchID, *( ppxAddressInfo ) );
-                    }
                 }
-            }
             #endif /* if ( ipconfigDNS_USE_CALLBACKS == 1 ) */
 
             if( ( ulIPAddress == 0U ) &&
@@ -885,76 +885,76 @@ const MACAddress_t xMDNS_MacAddressIPv6 = { { 0x33, 0x33, 0x00, 0x00, 0x00, 0xFB
             /* Looking for e.g. "mydevice" or "mydevice.local",
              * while using either mDNS or LLMNR. */
             #if ( ipconfigUSE_MDNS == 1 )
-            {
-                if( bHasLocal )
                 {
-                    /* Looking up a name like "mydevice.local".
-                     * Use mDNS addresses. */
-
-                    pxAddress->sin_port = ipMDNS_PORT;
-                    pxAddress->sin_port = FreeRTOS_ntohs( pxAddress->sin_port );
-
-                    switch( xDNS_IP_Preference ) /* LCOV_EXCL_BR_LINE - xDNS_IP_Preference can be either xPreferenceIPv4 or xPreferenceIPv6 */
+                    if( bHasLocal )
                     {
+                        /* Looking up a name like "mydevice.local".
+                         * Use mDNS addresses. */
+
+                        pxAddress->sin_port = ipMDNS_PORT;
+                        pxAddress->sin_port = FreeRTOS_ntohs( pxAddress->sin_port );
+
+                        switch( xDNS_IP_Preference ) /* LCOV_EXCL_BR_LINE - xDNS_IP_Preference can be either xPreferenceIPv4 or xPreferenceIPv6 */
+                        {
                         #if ( ipconfigUSE_IPv4 != 0 )
-                            case xPreferenceIPv4:
-                                pxAddress->sin_address.ulIP_IPv4 = ipMDNS_IP_ADDRESS;     /* Is in network byte order. */
-                                /* sin_family is default set to FREERTOS_AF_INET */
-                                pxAddress->sin_family = FREERTOS_AF_INET4;
-                                break;
+                                case xPreferenceIPv4:
+                                    pxAddress->sin_address.ulIP_IPv4 = ipMDNS_IP_ADDRESS; /* Is in network byte order. */
+                                    /* sin_family is default set to FREERTOS_AF_INET */
+                                    pxAddress->sin_family = FREERTOS_AF_INET4;
+                                    break;
                         #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
                         #if ( ipconfigUSE_IPv6 != 0 )
-                            case xPreferenceIPv6:
-                                memcpy( pxAddress->sin_address.xIP_IPv6.ucBytes,
-                                        ipMDNS_IP_ADDR_IPv6.ucBytes,
-                                        ipSIZE_OF_IPv6_ADDRESS );
-                                pxAddress->sin_family = FREERTOS_AF_INET6;
-                                break;
+                                case xPreferenceIPv6:
+                                    memcpy( pxAddress->sin_address.xIP_IPv6.ucBytes,
+                                            ipMDNS_IP_ADDR_IPv6.ucBytes,
+                                            ipSIZE_OF_IPv6_ADDRESS );
+                                    pxAddress->sin_family = FREERTOS_AF_INET6;
+                                    break;
                         #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
-                        default: /* LCOV_EXCL_LINE - xDNS_IP_Preference can be either xPreferenceIPv4 or xPreferenceIPv6 */
-                            /* MISRA 16.4 Compliance */
-                            FreeRTOS_debug_printf( ( "prvFillSockAddress: Undefined xDNS_IP_Preference \n" ) );
-                            break; /* LCOV_EXCL_LINE - xDNS_IP_Preference can be either xPreferenceIPv4 or xPreferenceIPv6 */
+                            default: /* LCOV_EXCL_LINE - xDNS_IP_Preference can be either xPreferenceIPv4 or xPreferenceIPv6 */
+                                /* MISRA 16.4 Compliance */
+                                FreeRTOS_debug_printf( ( "prvFillSockAddress: Undefined xDNS_IP_Preference \n" ) );
+                                break; /* LCOV_EXCL_LINE - xDNS_IP_Preference can be either xPreferenceIPv4 or xPreferenceIPv6 */
+                        }
                     }
                 }
-            }
             #endif /* if ( ipconfigUSE_MDNS == 1 ) */
             #if ( ipconfigUSE_LLMNR == 1 )
-            {
-                /* The hostname doesn't have a dot. */
-                if( bHasDot == pdFALSE )
                 {
-                    /* Use LLMNR addressing. */
-                    pxAddress->sin_port = ipLLMNR_PORT;
-                    pxAddress->sin_port = FreeRTOS_ntohs( pxAddress->sin_port );
-
-                    switch( xDNS_IP_Preference ) /* LCOV_EXCL_LINE - xDNS_IP_Preference can be either xPreferenceIPv4 or xPreferenceIPv6 */
+                    /* The hostname doesn't have a dot. */
+                    if( bHasDot == pdFALSE )
                     {
+                        /* Use LLMNR addressing. */
+                        pxAddress->sin_port = ipLLMNR_PORT;
+                        pxAddress->sin_port = FreeRTOS_ntohs( pxAddress->sin_port );
+
+                        switch( xDNS_IP_Preference ) /* LCOV_EXCL_LINE - xDNS_IP_Preference can be either xPreferenceIPv4 or xPreferenceIPv6 */
+                        {
                         #if ( ipconfigUSE_IPv4 != 0 )
-                            case xPreferenceIPv4:
-                                pxAddress->sin_address.ulIP_IPv4 = ipLLMNR_IP_ADDR;     /* Is in network byte order. */
-                                pxAddress->sin_family = FREERTOS_AF_INET;
-                                break;
+                                case xPreferenceIPv4:
+                                    pxAddress->sin_address.ulIP_IPv4 = ipLLMNR_IP_ADDR; /* Is in network byte order. */
+                                    pxAddress->sin_family = FREERTOS_AF_INET;
+                                    break;
                         #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
                         #if ( ipconfigUSE_IPv6 != 0 )
-                            case xPreferenceIPv6:
-                                memcpy( pxAddress->sin_address.xIP_IPv6.ucBytes,
-                                        ipLLMNR_IP_ADDR_IPv6.ucBytes,
-                                        ipSIZE_OF_IPv6_ADDRESS );
-                                pxAddress->sin_family = FREERTOS_AF_INET6;
-                                break;
+                                case xPreferenceIPv6:
+                                    memcpy( pxAddress->sin_address.xIP_IPv6.ucBytes,
+                                            ipLLMNR_IP_ADDR_IPv6.ucBytes,
+                                            ipSIZE_OF_IPv6_ADDRESS );
+                                    pxAddress->sin_family = FREERTOS_AF_INET6;
+                                    break;
                         #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
-                        default: /* LCOV_EXCL_LINE - xDNS_IP_Preference can be either xPreferenceIPv4 or xPreferenceIPv6 */
-                            /* MISRA 16.4 Compliance */
-                            FreeRTOS_debug_printf( ( "prvFillSockAddress: Undefined xDNS_IP_Preference (LLMNR) \n" ) );
-                            break; /* LCOV_EXCL_LINE - xDNS_IP_Preference can be either xPreferenceIPv4 or xPreferenceIPv6 */
+                            default: /* LCOV_EXCL_LINE - xDNS_IP_Preference can be either xPreferenceIPv4 or xPreferenceIPv6 */
+                                /* MISRA 16.4 Compliance */
+                                FreeRTOS_debug_printf( ( "prvFillSockAddress: Undefined xDNS_IP_Preference (LLMNR) \n" ) );
+                                break; /* LCOV_EXCL_LINE - xDNS_IP_Preference can be either xPreferenceIPv4 or xPreferenceIPv6 */
+                        }
                     }
                 }
-            }
             #endif /* if ( ipconfigUSE_LLMNR == 1 ) */
 
             #if ( ipconfigUSE_MDNS == 1 ) || ( ipconfigUSE_LLMNR == 1 )
@@ -997,7 +997,7 @@ const MACAddress_t xMDNS_MacAddressIPv6 = { { 0x33, 0x33, 0x00, 0x00, 0x00, 0xFB
             {
                 switch( xDNS_IP_Preference ) /* LCOV_EXCL_LINE - xDNS_IP_Preference can be either xPreferenceIPv4 or xPreferenceIPv6 */
                 {
-                    #if ( ipconfigUSE_IPv4 != 0 )
+                #if ( ipconfigUSE_IPv4 != 0 )
                         case xPreferenceIPv4:
 
                             if( pxEndPoint->bits.bIPv6 == 0U )
@@ -1016,9 +1016,9 @@ const MACAddress_t xMDNS_MacAddressIPv6 = { { 0x33, 0x33, 0x00, 0x00, 0x00, 0xFB
                                 }
                             }
                             break;
-                    #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+                #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-                    #if ( ipconfigUSE_IPv6 != 0 )
+                #if ( ipconfigUSE_IPv6 != 0 )
                         case xPreferenceIPv6:
 
                             if( pxEndPoint->bits.bIPv6 != 0U )
@@ -1040,7 +1040,7 @@ const MACAddress_t xMDNS_MacAddressIPv6 = { { 0x33, 0x33, 0x00, 0x00, 0x00, 0xFB
                                 }
                             }
                             break;
-                    #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+                #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
                     default: /* LCOV_EXCL_LINE - xDNS_IP_Preference can be either xPreferenceIPv4 or xPreferenceIPv6 */
                         /* MISRA 16.4 Compliance */
@@ -1105,7 +1105,6 @@ const MACAddress_t xMDNS_MacAddressIPv6 = { { 0x33, 0x33, 0x00, 0x00, 0x00, 0xFB
 
         /* The reply was received.  Process it. */
         #if ( ipconfigDNS_USE_CALLBACKS == 0 )
-
             /* It is useless to analyse the unexpected reply
              * unless asynchronous look-ups are enabled. */
             if( xExpected != pdFALSE )
@@ -1176,15 +1175,15 @@ const MACAddress_t xMDNS_MacAddressIPv6 = { { 0x33, 0x33, 0x00, 0x00, 0x00, 0xFB
             BaseType_t xIndex = ( BaseType_t ) uxIndex;
 
             #if ( ipconfigUSE_LLMNR == 1 )
-            {
-                if( FreeRTOS_ntohs( pxAddress->sin_port ) == ipLLMNR_PORT )
                 {
-                    /* MISRA Ref 11.3.1 [Misaligned access] */
-                    /* More details at: https://github.com/FreeRTOS/FreeRTOS-Plus-TCP/blob/main/MISRA.md#rule-113 */
-                    /* coverity[misra_c_2012_rule_11_3_violation] */
-                    ( ( ( DNSMessage_t * ) xDNSBuf.pucPayloadBuffer ) )->usFlags = 0;
+                    if( FreeRTOS_ntohs( pxAddress->sin_port ) == ipLLMNR_PORT )
+                    {
+                        /* MISRA Ref 11.3.1 [Misaligned access] */
+                        /* More details at: https://github.com/FreeRTOS/FreeRTOS-Plus-TCP/blob/main/MISRA.md#rule-113 */
+                        /* coverity[misra_c_2012_rule_11_3_violation] */
+                        ( ( ( DNSMessage_t * ) xDNSBuf.pucPayloadBuffer ) )->usFlags = 0;
+                    }
                 }
-            }
             #endif
 
             /* Later when translating form UDP payload to a Network Buffer,
@@ -1328,17 +1327,17 @@ const MACAddress_t xMDNS_MacAddressIPv6 = { { 0x33, 0x33, 0x00, 0x00, 0x00, 0xFB
                     /* This search timed out, next time try with a different DNS. */
                     switch( xAddress.sin_family ) /* LCOV_EXCL_BR_LINE - This is filled by static function, default case is impossible to reach. */
                     {
-                        #if ( ipconfigUSE_IPv4 != 0 )
+                    #if ( ipconfigUSE_IPv4 != 0 )
                             case FREERTOS_AF_INET:
                                 prvIncreaseDNS4Index( pxEndPoint );
                                 break;
-                        #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+                    #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-                        #if ( ipconfigUSE_IPv6 != 0 )
+                    #if ( ipconfigUSE_IPv6 != 0 )
                             case FREERTOS_AF_INET6:
                                 prvIncreaseDNS6Index( pxEndPoint );
                                 break;
-                        #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+                    #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
                         default: /* LCOV_EXCL_LINE - This is filled by static function, default case is impossible to reach. */
                             /* MISRA 16.4 Compliance */
@@ -1661,8 +1660,10 @@ const MACAddress_t xMDNS_MacAddressIPv6 = { { 0x33, 0x33, 0x00, 0x00, 0x00, 0xFB
 
             size_t uxBytesNeeded = sizeof( UDPPacket_t ) + sizeof( NBNSRequest_t );
 
-            /* Check for minimum buffer size. */
-            if( pxNetworkBuffer->xDataLength >= uxBytesNeeded )
+            /* NBNS is IPv4 only, and the payload offset used here assumes an
+             * IPv4 header. Check for an IPv4 frame and the minimum buffer size. */
+            if( ( uxIPHeaderSizePacket( pxNetworkBuffer ) == ipSIZE_OF_IPv4_HEADER ) &&
+                ( pxNetworkBuffer->xDataLength >= uxBytesNeeded ) )
             {
                 DNS_TreatNBNS( pucUDPPayloadBuffer,
                                pxNetworkBuffer->xDataLength,
@@ -1690,17 +1691,17 @@ const MACAddress_t xMDNS_MacAddressIPv6 = { { 0x33, 0x33, 0x00, 0x00, 0x00, 0xFB
 
         switch( eIPPreference )
         {
-            #if ( ipconfigUSE_IPv4 != 0 )
+        #if ( ipconfigUSE_IPv4 != 0 )
                 case xPreferenceIPv4:
                     xDNS_IP_Preference = xPreferenceIPv4;
                     break;
-            #endif
+        #endif
 
-            #if ( ipconfigUSE_IPv6 != 0 )
+        #if ( ipconfigUSE_IPv6 != 0 )
                 case xPreferenceIPv6:
                     xDNS_IP_Preference = xPreferenceIPv6;
                     break;
-            #endif
+        #endif
 
             default:
                 xReturn = pdFAIL;
