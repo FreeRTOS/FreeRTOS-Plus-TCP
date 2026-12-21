@@ -738,7 +738,7 @@ struct xIPv6_Couple
                 /* Case default is impossible to reach because no endpoints for disabled IP type. */
                 switch( xIsIPv6 ) /* LCOV_EXCL_BR_LINE */
                 {
-                    #if ( ipconfigUSE_IPv6 != 0 )
+                #if ( ipconfigUSE_IPv6 != 0 )
                         case ( BaseType_t ) pdTRUE:
                            {
                                IPv6_Type_t xEndpointType = xIPv6_GetIPType( &( pxEndPoint->ipv6_settings.xIPAddress ) );
@@ -768,7 +768,7 @@ struct xIPv6_Couple
                                }
                            }
                            break;
-                    #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+                #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
                     case ( BaseType_t ) pdFALSE:
                     default:
@@ -868,16 +868,16 @@ struct xIPv6_Couple
         /* Check if 'pucEthernetBuffer()' has the expected alignment,
          * which is 32-bits + 2. */
         #ifndef _lint
-        {
-            /* MISRA Ref 11.4.3 [Casting pointer to int for verification] */
-            /* More details at: https://github.com/FreeRTOS/FreeRTOS-Plus-TCP/blob/main/MISRA.md#rule-114 */
-            /* coverity[misra_c_2012_rule_11_4_violation] */
-            uintptr_t uxAddress = ( uintptr_t ) pucEthernetBuffer;
-            uxAddress += 2U;
-            configASSERT( ( uxAddress % 4U ) == 0U );
-            /* And in case configASSERT is not defined. */
-            ( void ) uxAddress;
-        }
+            {
+                /* MISRA Ref 11.4.3 [Casting pointer to int for verification] */
+                /* More details at: https://github.com/FreeRTOS/FreeRTOS-Plus-TCP/blob/main/MISRA.md#rule-114 */
+                /* coverity[misra_c_2012_rule_11_4_violation] */
+                uintptr_t uxAddress = ( uintptr_t ) pucEthernetBuffer;
+                uxAddress += 2U;
+                configASSERT( ( uxAddress % 4U ) == 0U );
+                /* And in case configASSERT is not defined. */
+                ( void ) uxAddress;
+            }
         #endif /* ifndef _lint */
 
         /* An Ethernet packet has been received. Inspect the contents to see which
@@ -911,25 +911,25 @@ struct xIPv6_Couple
 
                     /* Handle ARP frame types if ipconfigUSE_IPv4 != 0 */
                     #if ( ipconfigUSE_IPv4 != 0 )
-                    {
-                        /* MISRA Ref 11.3.1 [Misaligned access] */
-                        /* More details at: https://github.com/FreeRTOS/FreeRTOS-Plus-TCP/blob/main/MISRA.md#rule-113 */
-                        /* coverity[misra_c_2012_rule_11_3_violation] */
-                        const ARPPacket_t * pxARPFrame = ( const ARPPacket_t * ) pucEthernetBuffer;
+                       {
+                           /* MISRA Ref 11.3.1 [Misaligned access] */
+                           /* More details at: https://github.com/FreeRTOS/FreeRTOS-Plus-TCP/blob/main/MISRA.md#rule-113 */
+                           /* coverity[misra_c_2012_rule_11_3_violation] */
+                           const ARPPacket_t * pxARPFrame = ( const ARPPacket_t * ) pucEthernetBuffer;
 
-                        if( ( pxARPFrame->xARPHeader.usOperation == ( uint16_t ) ipARP_REQUEST ) || ( pxARPFrame->xARPHeader.usOperation == ( uint16_t ) ipARP_REPLY ) )
-                        {
-                            ( void ) memcpy( xIPAddressFrom.xIP_IPv6.ucBytes, pxPacket->xARPPacket.xARPHeader.ucSenderProtocolAddress, sizeof( uint32_t ) );
-                            xIPAddressTo.ulIP_IPv4 = pxPacket->xARPPacket.xARPHeader.ulTargetProtocolAddress;
-                        }
-                        else
-                        {
-                            /* do nothing, coverity happy */
-                        }
+                           if( ( pxARPFrame->xARPHeader.usOperation == ( uint16_t ) ipARP_REQUEST ) || ( pxARPFrame->xARPHeader.usOperation == ( uint16_t ) ipARP_REPLY ) )
+                           {
+                               ( void ) memcpy( xIPAddressFrom.xIP_IPv6.ucBytes, pxPacket->xARPPacket.xARPHeader.ucSenderProtocolAddress, sizeof( uint32_t ) );
+                               xIPAddressTo.ulIP_IPv4 = pxPacket->xARPPacket.xARPHeader.ulTargetProtocolAddress;
+                           }
+                           else
+                           {
+                               /* do nothing, coverity happy */
+                           }
 
-                        FreeRTOS_debug_printf( ( "pxEasyFit: ARP %xip -> %xip\n", ( unsigned ) FreeRTOS_ntohl( xIPAddressFrom.ulIP_IPv4 ), ( unsigned ) FreeRTOS_ntohl( xIPAddressTo.ulIP_IPv4 ) ) );
-                    }
-                    xDoProcessPacket = pdTRUE;
+                           FreeRTOS_debug_printf( ( "pxEasyFit: ARP %xip -> %xip\n", ( unsigned ) FreeRTOS_ntohl( xIPAddressFrom.ulIP_IPv4 ), ( unsigned ) FreeRTOS_ntohl( xIPAddressTo.ulIP_IPv4 ) ) );
+                       }
+                        xDoProcessPacket = pdTRUE;
                     #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
                     break;
@@ -1481,23 +1481,23 @@ struct xIPv6_Couple
         {
             switch( pxEndPoint->bits.bIPv6 ) /* LCOV_EXCL_BR_LINE */
             {
-                #if ( ipconfigUSE_IPv4 != 0 )
+            #if ( ipconfigUSE_IPv4 != 0 )
                     case ipFALSE_BOOL:
                         ( void ) FreeRTOS_inet_ntop( FREERTOS_AF_INET4,
                                                      ( const void * ) &( pxEndPoint->ipv4_settings.ulIPAddress ),
                                                      pcBuffer,
                                                      ( socklen_t ) uxSize );
                         break;
-                #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+            #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-                #if ( ipconfigUSE_IPv6 != 0 )
+            #if ( ipconfigUSE_IPv6 != 0 )
                     case ipTRUE_BOOL:
                         ( void ) FreeRTOS_inet_ntop( FREERTOS_AF_INET6,
                                                      pxEndPoint->ipv6_settings.xIPAddress.ucBytes,
                                                      pcBuffer,
                                                      ( socklen_t ) uxSize );
                         break;
-                #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+            #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
                 default:
                     /* MISRA 16.4 Compliance */
@@ -1527,17 +1527,17 @@ BaseType_t xCheckRequiresResolution( const NetworkBufferDescriptor_t * pxNetwork
 
     switch( uxIPHeaderSizePacket( pxNetworkBuffer ) )
     {
-        #if ( ipconfigUSE_IPv4 != 0 )
+    #if ( ipconfigUSE_IPv4 != 0 )
             case ipSIZE_OF_IPv4_HEADER:
                 xNeedsResolution = xCheckRequiresARPResolution( pxNetworkBuffer );
                 break;
-        #endif /* ( ipconfigUSE_IPv4 != 0 ) */
+    #endif /* ( ipconfigUSE_IPv4 != 0 ) */
 
-        #if ( ipconfigUSE_IPv6 != 0 )
+    #if ( ipconfigUSE_IPv6 != 0 )
             case ipSIZE_OF_IPv6_HEADER:
                 xNeedsResolution = xCheckRequiresNDResolution( pxNetworkBuffer );
                 break;
-        #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+    #endif /* ( ipconfigUSE_IPv6 != 0 ) */
 
         default:
             /* Shouldn't reach here */

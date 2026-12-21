@@ -30,11 +30,13 @@ INC = \
   $(C_INC) $(O_INC) $(H_INC) \
   # empty
 
+# -std=gnu17: in C23 the system stddef.h uses nullptr, which CBMC 6.3.1 does not parse in C mode.
 CFLAGS = \
   $(CFLAGS2) \
   $(C_DEF) $(O_DEF) $(H_DEF) $(DEF) \
   $(C_OPT) $(O_OPT) $(H_OPT) $(OPT) \
   -m32 \
+  -std=gnu17 \
   # empty
 
 CBMCFLAGS = \

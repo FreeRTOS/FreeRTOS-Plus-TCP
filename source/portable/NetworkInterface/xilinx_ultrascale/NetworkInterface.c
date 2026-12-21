@@ -320,54 +320,54 @@ static BaseType_t xUltrascaleNetworkInterfaceInitialise( NetworkInterface_t * px
             XEmacPs_SetMacAddress( pxEMAC_PS, ( void * ) pxEndPoint->xMACAddress.ucBytes, 1 );
 
             #if ( ipconfigIS_ENABLED( ipconfigUSE_LLMNR ) )
-            {
-                #if ( ipconfigIS_ENABLED( ipconfigUSE_IPv4 ) )
                 {
-                    XEmacPs_SetHash( pxEMAC_PS, ( void * ) xLLMNR_MacAddress.ucBytes );
-                }
-                #endif /* ( ipconfigIS_ENABLED( ipconfigUSE_IPv4 ) */
+                    #if ( ipconfigIS_ENABLED( ipconfigUSE_IPv4 ) )
+                        {
+                            XEmacPs_SetHash( pxEMAC_PS, ( void * ) xLLMNR_MacAddress.ucBytes );
+                        }
+                    #endif /* ( ipconfigIS_ENABLED( ipconfigUSE_IPv4 ) */
 
-                #if ( ipconfigIS_ENABLED( ipconfigUSE_IPv6 ) )
-                {
-                    XEmacPs_SetHash( pxEMAC_PS, ( void * ) xLLMNR_MacAddressIPv6.ucBytes );
+                    #if ( ipconfigIS_ENABLED( ipconfigUSE_IPv6 ) )
+                        {
+                            XEmacPs_SetHash( pxEMAC_PS, ( void * ) xLLMNR_MacAddressIPv6.ucBytes );
+                        }
+                    #endif /* ( ipconfigIS_ENABLED( ipconfigUSE_IPv6 ) ) */
                 }
-                #endif /* ( ipconfigIS_ENABLED( ipconfigUSE_IPv6 ) ) */
-            }
             #endif /* ( ipconfigIS_ENABLED( ipconfigUSE_LLMNR ) ) */
 
             #if ( ipconfigIS_ENABLED( ipconfigUSE_MDNS ) )
-            {
-                #if ( ipconfigIS_ENABLED( ipconfigUSE_IPv4 ) )
                 {
-                    XEmacPs_SetHash( pxEMAC_PS, ( void * ) xMDNS_MacAddress.ucBytes );
-                }
-                #endif /* ( ipconfigIS_ENABLED( ipconfigUSE_IPv4 ) */
+                    #if ( ipconfigIS_ENABLED( ipconfigUSE_IPv4 ) )
+                        {
+                            XEmacPs_SetHash( pxEMAC_PS, ( void * ) xMDNS_MacAddress.ucBytes );
+                        }
+                    #endif /* ( ipconfigIS_ENABLED( ipconfigUSE_IPv4 ) */
 
-                #if ( ipconfigIS_ENABLED( ipconfigUSE_IPv6 ) )
-                {
-                    XEmacPs_SetHash( pxEMAC_PS, ( void * ) xMDNS_MacAddressIPv6.ucBytes );
+                    #if ( ipconfigIS_ENABLED( ipconfigUSE_IPv6 ) )
+                        {
+                            XEmacPs_SetHash( pxEMAC_PS, ( void * ) xMDNS_MacAddressIPv6.ucBytes );
+                        }
+                    #endif /* ( ipconfigIS_ENABLED( ipconfigUSE_IPv6 ) ) */
                 }
-                #endif /* ( ipconfigIS_ENABLED( ipconfigUSE_IPv6 ) ) */
-            }
             #endif /* ( ipconfigIS_ENABLED( ipconfigUSE_MDNS) ) */
 
             #if ( ipconfigIS_ENABLED( ipconfigUSE_IPv6 ) )
-            {
-                /* set the solicited-node multicast address */
-                for( NetworkEndPoint_t * pxEndPointIter = FreeRTOS_FirstEndPoint( pxInterface );
-                     pxEndPointIter != NULL;
-                     pxEndPointIter = FreeRTOS_NextEndPoint( pxInterface, pxEndPointIter ) )
                 {
-                    if( pxEndPointIter->bits.bIPv6 != pdFALSE_UNSIGNED )
+                    /* set the solicited-node multicast address */
+                    for( NetworkEndPoint_t * pxEndPointIter = FreeRTOS_FirstEndPoint( pxInterface );
+                         pxEndPointIter != NULL;
+                         pxEndPointIter = FreeRTOS_NextEndPoint( pxInterface, pxEndPointIter ) )
                     {
-                        unsigned char ucSsolicitedNodeMAC[ 6 ] = { 0x33, 0x33, 0xff, 0, 0, 0 };
-                        ucSsolicitedNodeMAC[ 3 ] = pxEndPointIter->ipv6_settings.xIPAddress.ucBytes[ 13 ];
-                        ucSsolicitedNodeMAC[ 4 ] = pxEndPointIter->ipv6_settings.xIPAddress.ucBytes[ 14 ];
-                        ucSsolicitedNodeMAC[ 5 ] = pxEndPointIter->ipv6_settings.xIPAddress.ucBytes[ 15 ];
-                        XEmacPs_SetHash( pxEMAC_PS, ( void * ) ucSsolicitedNodeMAC );
+                        if( pxEndPointIter->bits.bIPv6 != pdFALSE_UNSIGNED )
+                        {
+                            unsigned char ucSsolicitedNodeMAC[ 6 ] = { 0x33, 0x33, 0xff, 0, 0, 0 };
+                            ucSsolicitedNodeMAC[ 3 ] = pxEndPointIter->ipv6_settings.xIPAddress.ucBytes[ 13 ];
+                            ucSsolicitedNodeMAC[ 4 ] = pxEndPointIter->ipv6_settings.xIPAddress.ucBytes[ 14 ];
+                            ucSsolicitedNodeMAC[ 5 ] = pxEndPointIter->ipv6_settings.xIPAddress.ucBytes[ 15 ];
+                            XEmacPs_SetHash( pxEMAC_PS, ( void * ) ucSsolicitedNodeMAC );
+                        }
                     }
                 }
-            }
             #endif /* ( ipconfigIS_ENABLED( ipconfigUSE_IPv6 ) ) */
 
             /* allow reception of multicast addresses programmed into hash (LLMNR or mDNS) */
@@ -501,39 +501,39 @@ static BaseType_t xUltrascaleNetworkInterfaceOutput( NetworkInterface_t * pxInte
     configASSERT( xEMACIndex < XPAR_XEMACPS_NUM_INSTANCES );
 
     #if ( ipconfigDRIVER_INCLUDED_TX_IP_CHECKSUM != 0 )
-    {
-        ProtocolPacket_t * pxPacket;
-
-        /* If the peripheral must calculate the checksum, it wants
-         * the protocol checksum to have a value of zero. */
-        pxPacket = ( ProtocolPacket_t * ) ( pxBuffer->pucEthernetBuffer );
-
-        #if ( ipconfigIS_ENABLED( ipconfigUSE_IPv6 ) )
-            ICMPPacket_IPv6_t * pxICMPPacket = ( ICMPPacket_IPv6_t * ) pxBuffer->pucEthernetBuffer;
-
-            if( ( pxPacket->xICMPPacket.xEthernetHeader.usFrameType == ipIPv6_FRAME_TYPE ) &&
-                ( pxICMPPacket->xIPHeader.ucNextHeader == ipPROTOCOL_ICMP_IPv6 ) )
-            {
-                /* The EMAC will calculate the checksum of the IP-header.
-                 * It can only calculate protocol checksums of UDP and TCP,
-                 * so for ICMP and other protocols it must be done manually. */
-                usGenerateProtocolChecksum( pxBuffer->pucEthernetBuffer, pxBuffer->xDataLength, pdTRUE );
-            }
-        #endif /* ( ipconfigIS_ENABLED( ipconfigUSE_IPv6 ) ) */
-
-        #if ( ipconfigIS_ENABLED( ipconfigUSE_IPv4 ) )
         {
-            if( ( pxPacket->xICMPPacket.xEthernetHeader.usFrameType == ipIPv4_FRAME_TYPE ) &&
-                ( pxPacket->xICMPPacket.xIPHeader.ucProtocol == ipPROTOCOL_ICMP ) )
-            {
-                /* The EMAC will calculate the checksum of the IP-header.
-                 * It can only calculate protocol checksums of UDP and TCP,
-                 * so for ICMP and other protocols it must be done manually. */
-                usGenerateProtocolChecksum( pxBuffer->pucEthernetBuffer, pxBuffer->xDataLength, pdTRUE );
-            }
+            ProtocolPacket_t * pxPacket;
+
+            /* If the peripheral must calculate the checksum, it wants
+             * the protocol checksum to have a value of zero. */
+            pxPacket = ( ProtocolPacket_t * ) ( pxBuffer->pucEthernetBuffer );
+
+            #if ( ipconfigIS_ENABLED( ipconfigUSE_IPv6 ) )
+                ICMPPacket_IPv6_t * pxICMPPacket = ( ICMPPacket_IPv6_t * ) pxBuffer->pucEthernetBuffer;
+
+                if( ( pxPacket->xICMPPacket.xEthernetHeader.usFrameType == ipIPv6_FRAME_TYPE ) &&
+                    ( pxICMPPacket->xIPHeader.ucNextHeader == ipPROTOCOL_ICMP_IPv6 ) )
+                {
+                    /* The EMAC will calculate the checksum of the IP-header.
+                     * It can only calculate protocol checksums of UDP and TCP,
+                     * so for ICMP and other protocols it must be done manually. */
+                    usGenerateProtocolChecksum( pxBuffer->pucEthernetBuffer, pxBuffer->xDataLength, pdTRUE );
+                }
+            #endif /* ( ipconfigIS_ENABLED( ipconfigUSE_IPv6 ) ) */
+
+            #if ( ipconfigIS_ENABLED( ipconfigUSE_IPv4 ) )
+                {
+                    if( ( pxPacket->xICMPPacket.xEthernetHeader.usFrameType == ipIPv4_FRAME_TYPE ) &&
+                        ( pxPacket->xICMPPacket.xIPHeader.ucProtocol == ipPROTOCOL_ICMP ) )
+                    {
+                        /* The EMAC will calculate the checksum of the IP-header.
+                         * It can only calculate protocol checksums of UDP and TCP,
+                         * so for ICMP and other protocols it must be done manually. */
+                        usGenerateProtocolChecksum( pxBuffer->pucEthernetBuffer, pxBuffer->xDataLength, pdTRUE );
+                    }
+                }
+            #endif /* ( ipconfigIS_ENABLED( ipconfigUSE_IPv4 ) */
         }
-        #endif /* ( ipconfigIS_ENABLED( ipconfigUSE_IPv4 ) */
-    }
     #endif /* ipconfigDRIVER_INCLUDED_TX_IP_CHECKSUM */
 
     if( ( ulPHYLinkStates[ xEMACIndex ] & niBMSR_LINK_STATUS ) != 0UL )
@@ -737,12 +737,12 @@ static void prvEMACHandlerTask( void * pvParameters )
     for( ; ; )
     {
         #if ( ipconfigHAS_PRINTF != 0 )
-        {
-            /* Call a function that monitors resources: the amount of free network
-             * buffers and the amount of free space on the heap.  See FreeRTOS_IP.c
-             * for more detailed comments. */
-            vPrintResourceStats();
-        }
+            {
+                /* Call a function that monitors resources: the amount of free network
+                 * buffers and the amount of free space on the heap.  See FreeRTOS_IP.c
+                 * for more detailed comments. */
+                vPrintResourceStats();
+            }
         #endif /* ( ipconfigHAS_PRINTF != 0 ) */
 
         if( ( pxEMAC_PS->isr_events & EMAC_IF_ALL_EVENT ) == 0 )
