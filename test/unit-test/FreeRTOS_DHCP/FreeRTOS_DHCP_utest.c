@@ -86,6 +86,124 @@ static void prvWriteDHCPOptionU32( uint8_t ** ppucBuf,
     prvWriteDHCPOption( ppucBuf, ucOp, &ulPayload, sizeof( ulPayload ) );
 }
 
+/* Let the next call of FreeRTOS_recvfrom() return an acknowledge from 'ulServerAddress',
+ * which is also the address of the gateway and of the DNS server. */
+static void prvPrepareAcknowledge( NetworkEndPoint_t * pxEndPoint,
+                                   uint32_t ulServerAddress,
+                                   uint32_t ulLeaseSeconds )
+{
+    static uint8_t ucDHCPMsg[ sizeof( DHCPMessage_IPv4_t ) + 28U ];
+    DHCPMessage_IPv4_t * pxDHCPMessage = ( DHCPMessage_IPv4_t * ) ucDHCPMsg;
+    uint8_t * pucOption = &( ucDHCPMsg[ sizeof( DHCPMessage_IPv4_t ) ] );
+
+    memset( ucDHCPMsg, 0, sizeof( ucDHCPMsg ) );
+    memcpy( ucDHCPMsg, DHCP_header, sizeof( DHCP_header ) );
+    memcpy( pxDHCPMessage->ucClientHardwareAddress, pxEndPoint->xMACAddress.ucBytes, sizeof( MACAddress_t ) );
+    pxDHCPMessage->ulDHCPCookie = dhcpCOOKIE;
+    pxDHCPMessage->ulYourIPAddress_yiaddr = 0xC0A8000A; /* 192.168.0.10 */
+
+    prvWriteDHCPOptionU8( &pucOption, dhcpIPv4_MESSAGE_TYPE_OPTION_CODE, dhcpMESSAGE_TYPE_ACK );
+    prvWriteDHCPOptionU32( &pucOption, dhcpIPv4_GATEWAY_OPTION_CODE, ulServerAddress );
+    prvWriteDHCPOptionU32( &pucOption, dhcpIPv4_DNS_SERVER_OPTIONS_CODE, ulServerAddress );
+    prvWriteDHCPOptionU32( &pucOption, dhcpIPv4_LEASE_TIME_OPTION_CODE, FreeRTOS_htonl( ulLeaseSeconds ) );
+    prvWriteDHCPOptionU32( &pucOption, dhcpIPv4_SERVER_IP_ADDRESS_OPTION_CODE, ulServerAddress );
+    *pucOption = dhcpOPTION_END_BYTE;
+
+    ucGenericPtr = ucDHCPMsg;
+    ulGenericLength = sizeof( ucDHCPMsg );
+    FreeRTOS_recvfrom_Stub( FreeRTOS_recvfrom_Generic );
+    FreeRTOS_ReleaseUDPPayloadBuffer_Expect( ucDHCPMsg );
+}
+
+/* Lease an IP-address at time 'xStartTime', from the server with address 0xC0A80001. */
+static void prvLeaseAddress( NetworkEndPoint_t * pxEndPoint,
+                             Socket_t xSocket,
+                             TickType_t xStartTime,
+                             uint32_t ulLeaseSeconds )
+{
+    xDHCPv4Socket = xSocket;
+    xDHCPSocketUserCount = 1;
+    pxEndPoint->xDHCPData.xDHCPSocket = xSocket;
+    pxEndPoint->xDHCPData.eDHCPState = eWaitingAcknowledge;
+    pxEndPoint->xDHCPData.eExpectedState = eWaitingAcknowledge;
+    pxEndPoint->xDHCPData.xDHCPTxTime = xStartTime;
+    pxEndPoint->xDHCPData.ulTransactionId = 0x01ABCDEF;
+    pxEndPoint->xDHCPData.ulDHCPServerAddress = 0xC0A80001;
+
+    prvPrepareAcknowledge( pxEndPoint, 0xC0A80001, ulLeaseSeconds );
+    vIPNetworkUpCalls_Expect( pxEndPoint );
+    vSocketClose_ExpectAndReturn( xSocket, NULL );
+    vARPSendGratuitous_Expect();
+    vDHCP_RATimerReload_ExpectAnyArgs();
+
+    vDHCPProcessEndPoint( pdFALSE, pdTRUE, pxEndPoint );
+
+    TEST_ASSERT_EQUAL( eLeasedAddress, pxEndPoint->xDHCPData.eDHCPState );
+    TEST_ASSERT_EQUAL( 0xC0A8000A, pxEndPoint->ipv4_settings.ulIPAddress );
+}
+
+/* Send a request to renew the lease at time 'xRenewTime', it is the last one before the
+ * client gives up. */
+static void prvSendLastRenewal( NetworkEndPoint_t * pxEndPoint,
+                                Socket_t xSocket,
+                                TickType_t xRenewTime )
+{
+    /* Socket is already created. */
+    xDHCPv4Socket = xSocket;
+    xDHCPSocketUserCount = 1;
+    pxEndPoint->xDHCPData.xDHCPSocket = xSocket;
+    pxEndPoint->xDHCPData.eExpectedState = eLeasedAddress;
+
+    FreeRTOS_IsEndPointUp_IgnoreAndReturn( pdTRUE );
+    /* Keep using the same transaction ID. */
+    xApplicationGetRandomNumber_ExpectAnyArgsAndReturn( pdFALSE );
+    xTaskGetTickCount_IgnoreAndReturn( xRenewTime );
+    pcApplicationHostnameHook_ExpectAndReturn( pcHostName );
+    pxGetNetworkBufferWithDescriptor_Stub( GetNetworkBuffer );
+    xSocketValid_ExpectAnyArgsAndReturn( pdTRUE );
+    FreeRTOS_sendto_ExpectAnyArgsAndReturn( 1 );
+    vDHCP_RATimerReload_Expect( pxEndPoint, dhcpINITIAL_TIMER_PERIOD );
+
+    vDHCPProcessEndPoint( pdFALSE, pdTRUE, pxEndPoint );
+    ReleaseNetworkBuffer();
+
+    TEST_ASSERT_EQUAL( eWaitingAcknowledge, pxEndPoint->xDHCPData.eDHCPState );
+    pxEndPoint->xDHCPData.eExpectedState = eWaitingAcknowledge;
+    pxEndPoint->xDHCPData.xDHCPTxPeriod = ( ipconfigMAXIMUM_DISCOVER_TX_PERIOD >> 1 ) + 1;
+}
+
+/* The last request has not been answered at time 'xTime'. The IP-address must stay in use,
+ * and the DHCP timer is expected to expire after 'ulNextSeconds'. */
+static void prvExpectAddressKept( NetworkEndPoint_t * pxEndPoint,
+                                  Socket_t xSocket,
+                                  TickType_t xTime,
+                                  uint32_t ulNextSeconds,
+                                  eDHCPState_t eNextState )
+{
+    xTaskGetTickCount_IgnoreAndReturn( xTime );
+    vSocketClose_ExpectAndReturn( xSocket, NULL );
+    vDHCP_RATimerReload_Expect( pxEndPoint, pdMS_TO_TICKS( ulNextSeconds * 1000U ) );
+
+    vDHCPProcessEndPoint( pdFALSE, pdFALSE, pxEndPoint );
+
+    TEST_ASSERT_EQUAL( eNextState, pxEndPoint->xDHCPData.eDHCPState );
+    TEST_ASSERT_EQUAL( 0xC0A8000A, pxEndPoint->ipv4_settings.ulIPAddress );
+    TEST_ASSERT_EQUAL( NULL, pxEndPoint->xDHCPData.xDHCPSocket );
+}
+
+/* The last request has not been answered at time 'xTime', and DHCP must start again. */
+static void prvExpectStartAgain( NetworkEndPoint_t * pxEndPoint,
+                                 TickType_t xTime )
+{
+    xTaskGetTickCount_IgnoreAndReturn( xTime );
+
+    vDHCPProcessEndPoint( pdFALSE, pdFALSE, pxEndPoint );
+
+    /* The timer is not reloaded: the next state follows immediately. */
+    TEST_ASSERT_EQUAL( eInitialWait, pxEndPoint->xDHCPData.eDHCPState );
+    TEST_ASSERT_EQUAL( eInitialWait, pxEndPoint->xDHCPData.eExpectedState );
+}
+
 /*---------------------------------------Test Cases--------------------------*/
 void test_xIsDHCPSocket( void )
 {
@@ -5796,6 +5914,104 @@ void test_vDHCPProcess_eLeasedAddress_NetworkUp_SocketNotCreated_RNGPass_GNBfail
     TEST_ASSERT_EQUAL( eLeasedAddress, pxEndPoint->xDHCPData.eDHCPState );
     TEST_ASSERT_EQUAL( NULL, xDHCPv4Socket );
     TEST_ASSERT_EQUAL( NULL, pxEndPoint->xDHCPData.xDHCPSocket );
+}
+
+void test_vDHCPProcess_RenewalNotAnswered_TryAgainLater( void )
+{
+    struct xSOCKET xTestSocket;
+    NetworkEndPoint_t xEndPoint = { 0 };
+    /* The tick counter will wrap before the lease ends. */
+    TickType_t xStart = ( TickType_t ) 0U - pdMS_TO_TICKS( 1810000U );
+
+    prvLeaseAddress( &xEndPoint, &xTestSocket, xStart, 3600U );
+    prvSendLastRenewal( &xEndPoint, &xTestSocket, xStart + pdMS_TO_TICKS( 1800000U ) );
+
+    /* 1700 of the 3600 seconds are left, try again after half that time. */
+    prvExpectAddressKept( &xEndPoint, &xTestSocket, xStart + pdMS_TO_TICKS( 1900000U ), 850U, eLeasedAddress );
+}
+
+void test_vDHCPProcess_RenewalNotAnswered_Twice( void )
+{
+    struct xSOCKET xTestSocket;
+    NetworkEndPoint_t xEndPoint = { 0 };
+
+    prvLeaseAddress( &xEndPoint, &xTestSocket, 0U, 3600U );
+    prvSendLastRenewal( &xEndPoint, &xTestSocket, pdMS_TO_TICKS( 1800000U ) );
+    prvExpectAddressKept( &xEndPoint, &xTestSocket, pdMS_TO_TICKS( 1900000U ), 850U, eLeasedAddress );
+    prvSendLastRenewal( &xEndPoint, &xTestSocket, pdMS_TO_TICKS( 2750000U ) );
+
+    /* The lease still ends after 3600 seconds. */
+    prvExpectAddressKept( &xEndPoint, &xTestSocket, pdMS_TO_TICKS( 2850000U ), 375U, eLeasedAddress );
+}
+
+void test_vDHCPProcess_RenewalNotAnswered_LeaseAlmostEnded( void )
+{
+    struct xSOCKET xTestSocket;
+    NetworkEndPoint_t xEndPoint = { 0 };
+
+    prvLeaseAddress( &xEndPoint, &xTestSocket, 0U, 440U );
+    prvSendLastRenewal( &xEndPoint, &xTestSocket, pdMS_TO_TICKS( 220000U ) );
+
+    /* 120 seconds are left. Do not try again, but wait until the lease has ended. */
+    prvExpectAddressKept( &xEndPoint, &xTestSocket, pdMS_TO_TICKS( 320000U ), 120U, eInitialWait );
+}
+
+void test_vDHCPProcess_RenewalNotAnswered_NoTimeToTryAgain( void )
+{
+    struct xSOCKET xTestSocket;
+    NetworkEndPoint_t xEndPoint = { 0 };
+
+    prvLeaseAddress( &xEndPoint, &xTestSocket, 0U, 600U );
+    prvSendLastRenewal( &xEndPoint, &xTestSocket, pdMS_TO_TICKS( 300000U ) );
+
+    /* 200 seconds are left, half of that is too short for a new series of requests. */
+    prvExpectAddressKept( &xEndPoint, &xTestSocket, pdMS_TO_TICKS( 400000U ), 200U, eInitialWait );
+}
+
+void test_vDHCPProcess_RenewalNotAnswered_LeaseEnded( void )
+{
+    struct xSOCKET xTestSocket;
+    NetworkEndPoint_t xEndPoint = { 0 };
+
+    prvLeaseAddress( &xEndPoint, &xTestSocket, 0U, 200U );
+    prvSendLastRenewal( &xEndPoint, &xTestSocket, pdMS_TO_TICKS( 100000U ) );
+
+    prvExpectStartAgain( &xEndPoint, pdMS_TO_TICKS( 210000U ) );
+}
+
+void test_vDHCPProcess_RenewalNotAnswered_NoAddressInUse( void )
+{
+    struct xSOCKET xTestSocket;
+    NetworkEndPoint_t xEndPoint = { 0 };
+
+    prvLeaseAddress( &xEndPoint, &xTestSocket, 0U, 3600U );
+    prvSendLastRenewal( &xEndPoint, &xTestSocket, pdMS_TO_TICKS( 1800000U ) );
+    /* As after a NACK: the client asks for a new IP-address. */
+    xEndPoint.ipv4_settings.ulIPAddress = 0U;
+
+    prvExpectStartAgain( &xEndPoint, pdMS_TO_TICKS( 1900000U ) );
+}
+
+void test_vDHCPProcess_RenewalAnsweredByOtherServer( void )
+{
+    struct xSOCKET xTestSocket;
+    NetworkEndPoint_t xEndPoint = { 0 };
+    IPV4Parameters_t xSettings;
+    uint32_t ulLeaseTime;
+
+    prvLeaseAddress( &xEndPoint, &xTestSocket, 0U, 3600U );
+    xSettings = xEndPoint.ipv4_settings;
+    ulLeaseTime = xEndPoint.xDHCPData.ulLeaseTime;
+    prvSendLastRenewal( &xEndPoint, &xTestSocket, pdMS_TO_TICKS( 1800000U ) );
+
+    /* This reply is not accepted, and it must not change the lease. */
+    prvPrepareAcknowledge( &xEndPoint, 0xC0A80002, 86400U );
+    vDHCPProcessEndPoint( pdFALSE, pdTRUE, &xEndPoint );
+    TEST_ASSERT_EQUAL( eWaitingAcknowledge, xEndPoint.xDHCPData.eDHCPState );
+
+    prvExpectAddressKept( &xEndPoint, &xTestSocket, pdMS_TO_TICKS( 1900000U ), 850U, eLeasedAddress );
+    TEST_ASSERT_EQUAL( ulLeaseTime, xEndPoint.xDHCPData.ulLeaseTime );
+    TEST_ASSERT_EQUAL_MEMORY( &xSettings, &( xEndPoint.ipv4_settings ), sizeof( xSettings ) );
 }
 
 void test_vDHCPProcess_eNotUsingLeasedAddress( void )

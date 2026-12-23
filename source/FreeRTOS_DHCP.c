@@ -139,6 +139,8 @@
 
     static void prvHandleWaitingeLeasedAddress( NetworkEndPoint_t * pxEndPoint );
 
+    static BaseType_t prvKeepLeasedAddress( NetworkEndPoint_t * pxEndPoint );
+
     static void vProcessHandleOption( NetworkEndPoint_t * pxEndPoint,
                                       ProcessSet_t * pxSet,
                                       BaseType_t xExpectedMessageType );
@@ -473,6 +475,50 @@
 /*-----------------------------------------------------------*/
 
 /**
+ * @brief Called by vHandleWaitingAcknowledge() when the server did not answer. A leased
+ *        IP-address may be used until the lease ends, see RFC 2131 section 4.4.5. The next
+ *        attempt to renew the lease is made after half of the time that is left. When there
+ *        is little time left, DHCP will start again as soon as the lease has ended.
+ * @param[in] pxEndPoint The end-point that is getting an IP-address from a DHCP server
+ * @return It returns pdTRUE when the end-point keeps its leased IP-address.
+ */
+    static BaseType_t prvKeepLeasedAddress( NetworkEndPoint_t * pxEndPoint )
+    {
+        BaseType_t xKeepAddress = pdFALSE;
+        TickType_t xTimeLeft = 0U;
+
+        /* 'ulIPAddress' is zero as long as no IP-address has been leased. */
+        if( EP_IPv4_SETTINGS.ulIPAddress != 0U )
+        {
+            xTimeLeft = EP_DHCPData.xLeaseEndTime - xTaskGetTickCount();
+        }
+
+        /* When the lease has ended, the subtraction has wrapped to a high value. */
+        if( ( xTimeLeft > 0U ) && ( xTimeLeft <= ( portMAX_DELAY / 2U ) ) )
+        {
+            /* The last series of requests took less time than 'xDHCPTxPeriod'. Only try
+             * again when a new series will time-out before the lease ends. */
+            if( ( ( xTimeLeft / 2U ) > dhcpMINIMUM_LEASE_TIME ) && ( ( xTimeLeft / 2U ) > EP_DHCPData.xDHCPTxPeriod ) )
+            {
+                xTimeLeft /= 2U;
+                EP_DHCPData.eDHCPState = eLeasedAddress;
+            }
+            else
+            {
+                EP_DHCPData.eDHCPState = eInitialWait;
+            }
+
+            /* Close socket to ensure packets don't queue on it. */
+            prvCloseDHCPSocket( pxEndPoint );
+            vDHCP_RATimerReload( pxEndPoint, xTimeLeft );
+            xKeepAddress = pdTRUE;
+        }
+
+        return xKeepAddress;
+    }
+/*-----------------------------------------------------------*/
+
+/**
  * @brief Called by vDHCPProcessEndPoint(), this function handles the state 'eWaitingAcknowledge'.
  *        If there is a reply, it will be examined, if there is a time-out, there may be a new
  *        new attempt, or it will give up.
@@ -508,6 +554,10 @@
                         EP_DHCPData.eDHCPState = eSendDHCPRequest;
                     }
                 }
+                else if( prvKeepLeasedAddress( pxEndPoint ) != pdFALSE )
+                {
+                    /* The lease has not ended yet, the IP-address stays in use. */
+                }
                 else
                 {
                     /* Give up, start again. */
@@ -541,6 +591,10 @@
             vIPNetworkUpCalls( pxEndPoint );
             /* Close socket to ensure packets don't queue on it. */
             prvCloseDHCPSocket( pxEndPoint );
+
+            /* 'ulLeaseTime' is half of the lease, which started when the request was sent.
+             * Do this before 'ulLeaseTime' is rounded up. */
+            EP_DHCPData.xLeaseEndTime = EP_DHCPData.xDHCPTxTime + ( 2U * EP_DHCPData.ulLeaseTime );
 
             if( EP_DHCPData.ulLeaseTime == 0U )
             {
@@ -1327,6 +1381,11 @@
                 }
                 else
                 {
+                    /* The options are stored while they are parsed. Remember the current
+                     * values, in case the reply will not be accepted. */
+                    const IPV4Parameters_t xSettings = EP_IPv4_SETTINGS;
+                    const uint32_t ulLeaseTime = EP_DHCPData.ulLeaseTime;
+
                     /* None of the essential options have been processed yet. */
                     xSet.ulProcessed = 0U;
 
@@ -1369,6 +1428,11 @@
                                            pxEndPoint->xMACAddress.ucBytes[ 4 ],
                                            pxEndPoint->xMACAddress.ucBytes[ 5 ] ) );
                         xReturn = pdPASS;
+                    }
+                    else
+                    {
+                        EP_IPv4_SETTINGS = xSettings;
+                        EP_DHCPData.ulLeaseTime = ulLeaseTime;
                     }
                 }
             }
