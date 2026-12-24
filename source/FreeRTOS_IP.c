@@ -60,9 +60,9 @@
 #include "FreeRTOS_DNS.h"
 #include "FreeRTOS_Routing.h"
 
-/** @brief Time delay between repeated attempts to initialise the network hardware. */
+/** @brief Delay in milliseconds between attempts to initialise the network hardware. */
 #ifndef ipINITIALISATION_RETRY_DELAY
-    #define ipINITIALISATION_RETRY_DELAY    ( pdMS_TO_TICKS( 3000U ) )
+    #define ipINITIALISATION_RETRY_DELAY    ( 3000U )
 #endif
 
 #if ( ipconfigUSE_TCP_MEM_STATS != 0 )
