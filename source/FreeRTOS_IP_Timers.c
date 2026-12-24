@@ -156,6 +156,14 @@ TickType_t xCalculateSleepTime( void )
                 uxMaximumSleepTime = xARPTimer.ulRemainingTime;
             }
         }
+
+        if( xARPResolutionTimer.bActive != pdFALSE_UNSIGNED )
+        {
+            if( xARPResolutionTimer.ulRemainingTime < uxMaximumSleepTime )
+            {
+                uxMaximumSleepTime = xARPResolutionTimer.ulRemainingTime;
+            }
+        }
     #endif
 
     #if ipconfigIS_ENABLED( ipconfigUSE_IPv6 )
@@ -164,6 +172,14 @@ TickType_t xCalculateSleepTime( void )
             if( xNDTimer.ulRemainingTime < uxMaximumSleepTime )
             {
                 uxMaximumSleepTime = xNDTimer.ulRemainingTime;
+            }
+        }
+
+        if( xNDResolutionTimer.bActive != pdFALSE_UNSIGNED )
+        {
+            if( xNDResolutionTimer.ulRemainingTime < uxMaximumSleepTime )
+            {
+                uxMaximumSleepTime = xNDResolutionTimer.ulRemainingTime;
             }
         }
     #endif
@@ -211,6 +227,15 @@ TickType_t xCalculateSleepTime( void )
         }
     #endif
 
+    /* The network retry timer is only checked while an interface is down. */
+    if( ( xAllNetworksUp == pdFALSE ) && ( xNetworkTimer.bActive != pdFALSE_UNSIGNED ) )
+    {
+        if( xNetworkTimer.ulRemainingTime < uxMaximumSleepTime )
+        {
+            uxMaximumSleepTime = xNetworkTimer.ulRemainingTime;
+        }
+    }
+
     return uxMaximumSleepTime;
 }
 /*-----------------------------------------------------------*/
@@ -237,11 +262,11 @@ void vCheckNetworkTimers( void )
         /* Is the ARP resolution timer expired? */
         if( prvIPTimerCheck( &xARPResolutionTimer ) != pdFALSE )
         {
+            /* Disable the one-shot timer even if no packet is waiting. */
+            vIPSetARPResolutionTimerEnableState( pdFALSE );
+
             if( pxARPWaitingNetworkBuffer != NULL )
             {
-                /* Disable the ARP resolution timer. */
-                vIPSetARPResolutionTimerEnableState( pdFALSE );
-
                 /* We have waited long enough for the ARP response. Now, free the network
                  * buffer. */
                 vReleaseNetworkBufferAndDescriptor( pxARPWaitingNetworkBuffer );
@@ -264,11 +289,11 @@ void vCheckNetworkTimers( void )
         /* Is the ND resolution timer expired? */
         if( prvIPTimerCheck( &xNDResolutionTimer ) != pdFALSE )
         {
+            /* Disable the one-shot timer even if no packet is waiting. */
+            vIPSetNDResolutionTimerEnableState( pdFALSE );
+
             if( pxNDWaitingNetworkBuffer != NULL )
             {
-                /* Disable the ND resolution timer. */
-                vIPSetNDResolutionTimerEnableState( pdFALSE );
-
                 /* We have waited long enough for the ND response. Now, free the network
                  * buffer. */
                 vReleaseNetworkBufferAndDescriptor( pxNDWaitingNetworkBuffer );
