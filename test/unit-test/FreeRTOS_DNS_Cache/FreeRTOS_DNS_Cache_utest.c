@@ -170,6 +170,29 @@ void test_processDNS_CACHE_Success2( void )
 }
 
 /**
+ * @brief The first IPv6 lookup at expiry must report a cache miss.
+ */
+void test_FreeRTOS_dnslookup6_ExpiredEntry( void )
+{
+    IPv46_Address_t xIP = { 0 };
+    IPv6_Address_t xAddress;
+    uint32_t ulReturn;
+
+    xIP.xIs_IPv6 = pdTRUE;
+    xIP.xIPAddress.xIP_IPv6.ucBytes[ 0 ] = 0x20U;
+    xIP.xIPAddress.xIP_IPv6.ucBytes[ 1 ] = 0x01U;
+
+    xTaskGetTickCount_ExpectAndReturn( pdMS_TO_TICKS( 3000U ) );
+    FreeRTOS_inet_ntop_ExpectAnyArgsAndReturn( NULL );
+    FreeRTOS_dns_update( "hello", &xIP, FreeRTOS_htonl( 3U ), pdFALSE, NULL );
+
+    xTaskGetTickCount_ExpectAndReturn( pdMS_TO_TICKS( 6000U ) );
+    ulReturn = FreeRTOS_dnslookup6( "hello", &xAddress );
+
+    TEST_ASSERT_EQUAL( 0U, ulReturn );
+}
+
+/**
  * @brief Ensures that failure occurs when different entry is inserted into the cache and retrieved for IPv6
  */
 void test_processDNS_CACHE_Fail_IPv6( void )
