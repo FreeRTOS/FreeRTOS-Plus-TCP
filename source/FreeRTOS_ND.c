@@ -1959,7 +1959,7 @@
                                        }
 
                                        /* Call back into the application to pass it the result. */
-                                       vApplicationPingReplyHook( eStatus, pxICMPEchoHeader->usIdentifier );
+                                       vApplicationPingReplyHook( eStatus, FreeRTOS_ntohs( pxICMPEchoHeader->usIdentifier ) );
                                    }
                                    break;
                         #endif /* ( ipconfigSUPPORT_OUTGOING_PINGS != 0 ) */
