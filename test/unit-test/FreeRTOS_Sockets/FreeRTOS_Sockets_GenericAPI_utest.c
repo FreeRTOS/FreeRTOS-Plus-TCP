@@ -2518,6 +2518,7 @@ void test_FreeRTOS_GetLocalAddress( void )
 
     uxReturn = FreeRTOS_GetLocalAddress( &xSocket, &xAddress );
 
+    TEST_ASSERT_EQUAL( sizeof( xAddress ), xAddress.sin_len );
     TEST_ASSERT_EQUAL( sizeof( xAddress ), uxReturn );
     TEST_ASSERT_EQUAL( FreeRTOS_htonl( 0xABFC8769 ), xAddress.sin_address.ulIP_IPv4 );
     TEST_ASSERT_EQUAL( FreeRTOS_htons( 0xAB12 ), xAddress.sin_port );
@@ -2542,6 +2543,7 @@ void test_FreeRTOS_GetLocalAddress_IPv6( void )
 
     uxReturn = FreeRTOS_GetLocalAddress( &xSocket, &xAddress );
 
+    TEST_ASSERT_EQUAL( sizeof( xAddress ), xAddress.sin_len );
     TEST_ASSERT_EQUAL( FREERTOS_AF_INET6, xAddress.sin_family );
     TEST_ASSERT_EQUAL_MEMORY( xIPv6Address.ucBytes, xAddress.sin_address.xIP_IPv6.ucBytes, ipSIZE_OF_IPv6_ADDRESS );
     TEST_ASSERT_EQUAL( FreeRTOS_htons( 0xAB12 ), xAddress.sin_port );
@@ -2780,6 +2782,7 @@ void test_FreeRTOS_GetRemoteAddress_HappyPath( void )
 
     xReturn = FreeRTOS_GetRemoteAddress( &xSocket, &xAddress );
 
+    TEST_ASSERT_EQUAL( sizeof( xAddress ), xAddress.sin_len );
     TEST_ASSERT_EQUAL( sizeof( xAddress ), xReturn );
     TEST_ASSERT_EQUAL( FreeRTOS_htonl( 0xABCDEF12 ), xAddress.sin_address.ulIP_IPv4 );
     TEST_ASSERT_EQUAL( FreeRTOS_htons( 0x1234 ), xAddress.sin_port );
@@ -2804,6 +2807,7 @@ void test_FreeRTOS_GetRemoteAddress_IPv6HappyPath( void )
 
     xReturn = FreeRTOS_GetRemoteAddress( &xSocket, &xAddress );
 
+    TEST_ASSERT_EQUAL( sizeof( xAddress ), xAddress.sin_len );
     TEST_ASSERT_EQUAL( sizeof( xAddress ), xReturn );
     TEST_ASSERT_EQUAL_MEMORY( xIPv6Address.ucBytes, xAddress.sin_address.xIP_IPv6.ucBytes, ipSIZE_OF_IPv6_ADDRESS );
     TEST_ASSERT_EQUAL( FreeRTOS_htons( 0x1234 ), xAddress.sin_port );
