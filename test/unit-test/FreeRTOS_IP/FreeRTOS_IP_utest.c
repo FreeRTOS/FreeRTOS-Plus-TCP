@@ -486,7 +486,7 @@ void test_prvIPTask( void )
     xIPTaskInitialised = pdFALSE;
 
     /* In prvIPTask_Initialise. */
-    vNetworkTimerReload_Ignore();
+    vNetworkTimerReload_Expect( pdMS_TO_TICKS( 3000U ) );
 
     /* In prvIPTask_Initialise. */
     vTCPTimerReload_ExpectAnyArgs();
