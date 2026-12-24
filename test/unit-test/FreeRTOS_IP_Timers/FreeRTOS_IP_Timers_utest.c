@@ -134,6 +134,54 @@ void test_xCalculateSleepTime_AllTimersInactive( void )
 }
 
 /**
+ * @brief A pending address resolution can expire before the cache timer.
+ */
+void test_xCalculateSleepTime_ARPResolution( void )
+{
+    xARPTimer.bActive = pdTRUE;
+    xARPTimer.ulRemainingTime = 50U;
+    xARPResolutionTimer.bActive = pdTRUE;
+    xARPResolutionTimer.ulRemainingTime = 10U;
+    TEST_ASSERT_EQUAL( 10U, xCalculateSleepTime() );
+
+    xARPResolutionTimer.ulRemainingTime = 60U;
+    TEST_ASSERT_EQUAL( 50U, xCalculateSleepTime() );
+}
+
+/**
+ * @brief A pending neighbour discovery can expire before the ND timer.
+ */
+void test_xCalculateSleepTime_NDResolution( void )
+{
+    xNDTimer.bActive = pdTRUE;
+    xNDTimer.ulRemainingTime = 50U;
+    xNDResolutionTimer.bActive = pdTRUE;
+    xNDResolutionTimer.ulRemainingTime = 10U;
+    TEST_ASSERT_EQUAL( 10U, xCalculateSleepTime() );
+
+    xNDResolutionTimer.ulRemainingTime = 60U;
+    TEST_ASSERT_EQUAL( 50U, xCalculateSleepTime() );
+}
+
+/**
+ * @brief Only consider interface retries while a network is down.
+ */
+void test_xCalculateSleepTime_NetworkRetry( void )
+{
+    xNetworkTimer.bActive = pdTRUE;
+    xNetworkTimer.ulRemainingTime = 10U;
+    TEST_ASSERT_EQUAL( 10U, xCalculateSleepTime() );
+
+    xTCPTimer.bActive = pdTRUE;
+    xTCPTimer.ulRemainingTime = 5U;
+    TEST_ASSERT_EQUAL( 5U, xCalculateSleepTime() );
+
+    xAllNetworksUp = pdTRUE;
+    xTCPTimer.bActive = pdFALSE;
+    TEST_ASSERT_EQUAL( ipconfigMAX_IP_TASK_SLEEP_TIME, xCalculateSleepTime() );
+}
+
+/**
  * @brief test_xCalculateSleepTime_AllTimersActive_AllTimesGreater
  * To validate if xCalculateSleepTime() returns ipconfigMAX_IP_TASK_SLEEP_TIME
  * when remaining time of all timers are greater than or equal to ipconfigMAX_IP_TASK_SLEEP_TIME.
@@ -407,6 +455,8 @@ void test_vCheckNetworkTimers_ARPResolutionTimerActiveAndExpiredNullBuffer( void
     vCheckNetworkTimers();
 
     TEST_ASSERT_EQUAL( pdTRUE, xARPResolutionTimer.bExpired );
+    TEST_ASSERT_EQUAL( pdFALSE_UNSIGNED, xARPResolutionTimer.bActive );
+    TEST_ASSERT_EQUAL( ipconfigMAX_IP_TASK_SLEEP_TIME, xCalculateSleepTime() );
 }
 
 /**
@@ -501,6 +551,8 @@ void test_vCheckNetworkTimers_NDResolutionTimerActiveAndExpiredNullBuffer( void 
     vCheckNetworkTimers();
 
     TEST_ASSERT_EQUAL( pdTRUE, xNDResolutionTimer.bExpired );
+    TEST_ASSERT_EQUAL( pdFALSE_UNSIGNED, xNDResolutionTimer.bActive );
+    TEST_ASSERT_EQUAL( ipconfigMAX_IP_TASK_SLEEP_TIME, xCalculateSleepTime() );
 }
 
 /**
