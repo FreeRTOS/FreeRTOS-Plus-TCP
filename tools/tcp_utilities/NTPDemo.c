@@ -446,7 +446,7 @@ static void prvReadTime( struct SNtpPacket * pxPacket )
                        ( unsigned ) uxCurrentMS,
                        ( signed ) ilDiff,
                        pcTimeUnit,
-                       uxTravelTime ) );
+                       ( unsigned long ) pdTICKS_TO_MS( uxTravelTime ) ) );
 
     xNTPHasTime = pdTRUE;
     ulNTPTime = uxCurrentSeconds;
