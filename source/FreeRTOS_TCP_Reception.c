@@ -81,7 +81,8 @@
 /**
  * @brief Parse the TCP option(s) received, if present.
  *
- * @param[in] pxSocket The socket handling the connection.
+ * @param[in] pxSocket The socket handling the connection, or NULL to validate
+ *                     options without modifying socket state.
  * @param[in] pxNetworkBuffer The network buffer containing the TCP
  *                             packet.
  *
@@ -202,8 +203,6 @@
         size_t uxRemainingOptionsBytes = uxTotalLength;
         uint8_t ucLen;
         int32_t lIndex = 0;
-        TCPWindow_t * pxTCPWindow = &( pxSocket->u.xTCP.xTCPWindow );
-        BaseType_t xReturn = pdFALSE;
 
         if( pucPtr[ 0U ] == tcpTCP_OPT_END )
         {
@@ -234,7 +233,7 @@
                 else
                 {
                     /* Option is only valid in SYN phase. */
-                    if( xHasSYNFlag != 0 )
+                    if( ( xHasSYNFlag != 0 ) && ( pxSocket != NULL ) )
                     {
                         /* From RFC7323 - section 2.3, we should limit the WSopt not larger than 14. */
                         if( pucPtr[ 2 ] > tcpTCP_OPT_WSOPT_MAXIMUM_VALUE )
@@ -268,48 +267,43 @@
                  * endian number. */
                 uxNewMSS = usChar2u16( &( pucPtr[ 2 ] ) );
 
-                if( pxSocket->u.xTCP.usMSS != uxNewMSS )
+                /* Perform a basic check on the new MSS. */
+                if( uxNewMSS == 0U )
                 {
-                    /* Perform a basic check on the the new MSS. */
-                    if( uxNewMSS == 0U )
-                    {
-                        lIndex = -1;
-
-                        /* Return Condition found. */
-                        xReturn = pdTRUE;
-                    }
-                    else
-                    {
-                        FreeRTOS_debug_printf( ( "MSS change %u -> %u\n", pxSocket->u.xTCP.usMSS, ( unsigned ) uxNewMSS ) );
-                    }
+                    lIndex = -1;
                 }
-
-                /* If a 'return' condition has not been found. */
-                if( xReturn == pdFALSE )
+                else
                 {
-                    /* Restrict the minimum value of segment length to the ( Minimum IP MTU (576) - IP header(20) - TCP Header(20) ).
-                     * See "RFC 791 section 3.1 Total Length" for more details. */
-                    if( uxNewMSS < tcpMINIMUM_SEGMENT_LENGTH )
+                    if( pxSocket != NULL )
                     {
-                        uxNewMSS = tcpMINIMUM_SEGMENT_LENGTH;
-                    }
+                        TCPWindow_t * pxTCPWindow = &( pxSocket->u.xTCP.xTCPWindow );
 
-                    if( pxSocket->u.xTCP.usMSS > uxNewMSS )
-                    {
-                        /* our MSS was bigger than the MSS of the other party: adapt it. */
-                        pxSocket->u.xTCP.bits.bMssChange = ipTRUE_BOOL;
+                        if( pxSocket->u.xTCP.usMSS != uxNewMSS )
+                        {
+                            FreeRTOS_debug_printf( ( "MSS change %u -> %u\n", pxSocket->u.xTCP.usMSS, ( unsigned ) uxNewMSS ) );
+                        }
+
+                        /* Restrict the minimum value of segment length to the ( Minimum IP MTU (576) - IP header(20) - TCP Header(20) ).
+                         * See "RFC 791 section 3.1 Total Length" for more details. */
+                        if( uxNewMSS < tcpMINIMUM_SEGMENT_LENGTH )
+                        {
+                            uxNewMSS = tcpMINIMUM_SEGMENT_LENGTH;
+                        }
 
                         if( pxSocket->u.xTCP.usMSS > uxNewMSS )
                         {
+                            /* our MSS was bigger than the MSS of the other party: adapt it. */
+                            pxSocket->u.xTCP.bits.bMssChange = ipTRUE_BOOL;
+
                             /* The peer advertises a smaller MSS than this socket was
                              * using.  Use that as well. */
                             FreeRTOS_debug_printf( ( "Change mss %d => %u\n", pxSocket->u.xTCP.usMSS, ( unsigned ) uxNewMSS ) );
-                        }
 
-                        pxTCPWindow->xSize.ulRxWindowLength = ( ( uint32_t ) uxNewMSS ) * ( pxTCPWindow->xSize.ulRxWindowLength / ( ( uint32_t ) uxNewMSS ) );
-                        pxTCPWindow->usMSSInit = ( uint16_t ) uxNewMSS;
-                        pxTCPWindow->usMSS = ( uint16_t ) uxNewMSS;
-                        pxSocket->u.xTCP.usMSS = ( uint16_t ) uxNewMSS;
+                            pxTCPWindow->xSize.ulRxWindowLength = ( ( uint32_t ) uxNewMSS ) * ( pxTCPWindow->xSize.ulRxWindowLength / ( ( uint32_t ) uxNewMSS ) );
+                            pxTCPWindow->usMSSInit = ( uint16_t ) uxNewMSS;
+                            pxTCPWindow->usMSS = ( uint16_t ) uxNewMSS;
+                            pxSocket->u.xTCP.usMSS = ( uint16_t ) uxNewMSS;
+                        }
                     }
 
                     lIndex = ( int32_t ) tcpTCP_OPT_MSS_LEN;
@@ -338,7 +332,7 @@
                          * earlier packets. At least this packet does not need retransmission
                          * anymore. ulTCPWindowTxSack( ) takes care of this administration.
                          */
-                        if( pucPtr[ 0U ] == tcpTCP_OPT_SACK_A )
+                        if( ( pucPtr[ 0U ] == tcpTCP_OPT_SACK_A ) && ( pxSocket != NULL ) )
                         {
                             ucLen = ( uint8_t ) ( ucLen - 2U );
                             lIndex += 2;
