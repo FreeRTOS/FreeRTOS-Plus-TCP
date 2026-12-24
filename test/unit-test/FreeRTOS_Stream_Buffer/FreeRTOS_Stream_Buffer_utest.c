@@ -437,19 +437,30 @@ void test_xStreamBufferLessThenEqual_LeftLTRightAndTail( void )
  */
 void test_uxStreamBufferGetPtr( void )
 {
-    StreamBuffer_t xLocalBuffer;
-
-    xLocalBuffer.LENGTH = 10;
-    xLocalBuffer.uxTail = 5;
-    size_t uxResult;
-    size_t uxLeft = 4;
-    size_t uxRight = 7;
+    StreamBuffer_t xLocalBuffer = { 0 };
     uint8_t * pucData;
 
-    FreeRTOS_min_size_t_Stub( FreeRTOS_min_stub );
-    uxResult = uxStreamBufferGetPtr( &xLocalBuffer, &pucData );
-    TEST_ASSERT_EQUAL( 5, uxResult );
-    TEST_ASSERT_EQUAL_PTR( xLocalBuffer.ucArray + xLocalBuffer.uxTail, pucData );
+    xLocalBuffer.LENGTH = sizeof( xLocalBuffer.ucArray );
+
+    /* Empty. */
+    TEST_ASSERT_EQUAL( 0U, uxStreamBufferGetPtr( &xLocalBuffer, &pucData ) );
+    TEST_ASSERT_EQUAL_PTR( &( xLocalBuffer.ucArray[ 0 ] ), pucData );
+
+    /* Contiguous data. */
+    xLocalBuffer.uxHead = 1U;
+    TEST_ASSERT_EQUAL( 1U, uxStreamBufferGetPtr( &xLocalBuffer, &pucData ) );
+    TEST_ASSERT_EQUAL_PTR( &( xLocalBuffer.ucArray[ 0 ] ), pucData );
+
+    /* Only the last byte is contiguous when the data wraps. */
+    xLocalBuffer.uxTail = xLocalBuffer.LENGTH - 1U;
+    TEST_ASSERT_EQUAL( 1U, uxStreamBufferGetPtr( &xLocalBuffer, &pucData ) );
+    TEST_ASSERT_EQUAL_PTR( &( xLocalBuffer.ucArray[ xLocalBuffer.uxTail ] ), pucData );
+
+    /* Multiple contiguous bytes at a non-zero offset. */
+    xLocalBuffer.uxTail = 1U;
+    xLocalBuffer.uxHead = 3U;
+    TEST_ASSERT_EQUAL( 2U, uxStreamBufferGetPtr( &xLocalBuffer, &pucData ) );
+    TEST_ASSERT_EQUAL_PTR( &( xLocalBuffer.ucArray[ 1 ] ), pucData );
 }
 
 /*
