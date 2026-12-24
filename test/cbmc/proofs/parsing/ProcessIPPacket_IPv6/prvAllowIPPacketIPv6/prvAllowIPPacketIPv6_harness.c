@@ -60,10 +60,28 @@ uint16_t usGenerateProtocolChecksum( const uint8_t * const pucEthernetBuffer,
 void harness()
 {
     NetworkBufferDescriptor_t * const pxNetworkBuffer = safeMalloc( sizeof( NetworkBufferDescriptor_t ) );
-    uint8_t * pucEthernetBuffer = ( uint8_t * ) safeMalloc( ipTOTAL_ETHERNET_FRAME_SIZE + ipIP_TYPE_OFFSET );
+    uint8_t * pucEthernetBuffer;
+    size_t uxDataLength;
 
     /* Network buffer must be valid, it's checked in prvProcessEthernetPacket. */
     __CPROVER_assume( pxNetworkBuffer != NULL );
+
+    /* Minimum length of the pxNetworkBuffer->xDataLength is at least the size of the IPPacket_IPv6_t. */
+    __CPROVER_assume( ( uxDataLength >= sizeof( IPPacket_IPv6_t ) ) &&
+                      ( uxDataLength <= ipTOTAL_ETHERNET_FRAME_SIZE ) );
+
+    /* Allocate exactly the number of bytes the descriptor reports, so that every byte
+     * past pxNetworkBuffer->xDataLength lies outside the allocated object and CBMC
+     * reports an access to it.
+     *
+     * Allocating ipTOTAL_ETHERNET_FRAME_SIZE regardless of xDataLength would leave
+     * slack after the received frame, and a read just past the frame would land inside
+     * that slack where no bounds check can observe it. The buffer allocators that ship
+     * with the stack do happen to leave such slack, but that is a property of those
+     * allocators and not a guarantee the parser may rely on: a packet parser must stay
+     * within the bytes it was told were received. */
+    pucEthernetBuffer = ( uint8_t * ) safeMalloc( uxDataLength + ipIP_TYPE_OFFSET );
+
     /* Ethernet buffer in network buffer must be valid, the data length is checked in prvProcessEthernetPacket. */
     __CPROVER_assume( pucEthernetBuffer != NULL );
 
@@ -72,9 +90,7 @@ void harness()
     pxNetworkBuffer->pucEthernetBuffer = &( pucEthernetBuffer[ ipIP_TYPE_OFFSET ] );
     __CPROVER_assume( pxNetworkBuffer->pucEthernetBuffer != NULL );
 
-    /* Minimum length of the pxNetworkBuffer->xDataLength is at least the size of the IPPacket_IPv6_t. */
-    __CPROVER_assume( ( pxNetworkBuffer->xDataLength >= sizeof( IPPacket_IPv6_t ) ) &&
-                      ( pxNetworkBuffer->xDataLength <= ipTOTAL_ETHERNET_FRAME_SIZE ) );
+    pxNetworkBuffer->xDataLength = uxDataLength;
 
     pxNetworkEndPoints = ( NetworkEndPoint_t * ) safeMalloc( sizeof( NetworkEndPoint_t ) );
     __CPROVER_assume( pxNetworkEndPoints != NULL );

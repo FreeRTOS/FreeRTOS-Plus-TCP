@@ -1,6 +1,6 @@
 {
   "ENTRY": "prvAllowIPPacketIPv6",
-  "MAX_EXT_HEADER_PARSING_LOOP": 21,
+  "MAX_EXT_HEADER_PARSING_LOOP": 22,
   "IPV6_ADDRESS_LOOP": 17,
   "CBMCFLAGS":
   [
@@ -26,7 +26,7 @@
       "ChecksumIncluded":
       [
         "ipconfigDRIVER_INCLUDED_RX_IP_CHECKSUM=1",
-        "ipconfigETHERNET_DRIVER_FILTERS_PACKE,TS=1",
+        "ipconfigETHERNET_DRIVER_FILTERS_PACKETS=1",
         "FREERTOS_TCP_ENABLE_VERIFICATION=1",
         "ipconfigNETWORK_MTU=200",
         "ipconfigTCP_MSS=586",
