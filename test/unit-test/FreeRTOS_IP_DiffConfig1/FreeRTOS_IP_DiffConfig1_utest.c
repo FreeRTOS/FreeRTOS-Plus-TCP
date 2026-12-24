@@ -531,13 +531,15 @@ void test_FreeRTOS_SetAddressConfiguration_NoEndpoint( void )
 void test_FreeRTOS_SetIPAddress_ValidEndpoint( void )
 {
     NetworkEndPoint_t xEndpoint, * pxEndpoint = &xEndpoint;
-    uint32_t ulIPAddress = 0x00ABCDEFU;
+    uint32_t ulIPAddress = FreeRTOS_inet_addr_quick( 192, 168, 2, 10 );
 
     memset( pxEndpoint, 0, sizeof( NetworkEndPoint_t ) );
+    pxEndpoint->ipv4_settings.ulNetMask = FreeRTOS_inet_addr_quick( 255, 255, 255, 0 );
     FreeRTOS_FirstEndPoint_ExpectAndReturn( NULL, pxEndpoint );
 
     FreeRTOS_SetIPAddress( ulIPAddress );
     TEST_ASSERT_EQUAL( ulIPAddress, pxEndpoint->ipv4_settings.ulIPAddress );
+    TEST_ASSERT_EQUAL_HEX32( FreeRTOS_inet_addr_quick( 192, 168, 2, 255 ), pxEndpoint->ipv4_settings.ulBroadcastAddress );
 }
 
 /**
@@ -651,13 +653,15 @@ void test_FreeRTOS_GetDNSServerAddress_NullEndpoint( void )
 void test_FreeRTOS_SetNetmask_ValidEndpoint( void )
 {
     NetworkEndPoint_t xEndpoint, * pxEndpoint = &xEndpoint;
-    uint32_t ulIPAddress = 0x00ABCDEF;
+    uint32_t ulNetMask = FreeRTOS_inet_addr_quick( 255, 255, 255, 128 );
 
     memset( pxEndpoint, 0, sizeof( NetworkEndPoint_t ) );
+    pxEndpoint->ipv4_settings.ulIPAddress = FreeRTOS_inet_addr_quick( 192, 168, 2, 10 );
     FreeRTOS_FirstEndPoint_ExpectAndReturn( NULL, pxEndpoint );
 
-    FreeRTOS_SetNetmask( ulIPAddress );
-    TEST_ASSERT_EQUAL( ulIPAddress, pxEndpoint->ipv4_settings.ulNetMask );
+    FreeRTOS_SetNetmask( ulNetMask );
+    TEST_ASSERT_EQUAL( ulNetMask, pxEndpoint->ipv4_settings.ulNetMask );
+    TEST_ASSERT_EQUAL_HEX32( FreeRTOS_inet_addr_quick( 192, 168, 2, 127 ), pxEndpoint->ipv4_settings.ulBroadcastAddress );
 }
 
 /**

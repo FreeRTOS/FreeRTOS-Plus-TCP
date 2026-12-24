@@ -4244,6 +4244,27 @@ void test_FreeRTOS_SetEndPointConfiguration_AllSettings( void )
 }
 
 /**
+ * @brief Update the broadcast address when either the IP address or the netmask changes.
+ */
+void test_FreeRTOS_SetEndPointConfiguration_BroadcastAddress( void )
+{
+    NetworkEndPoint_t xEndPoint = { 0 };
+    uint32_t ulIPAddress = FreeRTOS_inet_addr_quick( 192, 168, 1, 10 );
+    uint32_t ulNetMask = FreeRTOS_inet_addr_quick( 255, 255, 255, 0 );
+
+    FreeRTOS_SetEndPointConfiguration( &ulIPAddress, &ulNetMask, NULL, NULL, &xEndPoint );
+    TEST_ASSERT_EQUAL_HEX32( FreeRTOS_inet_addr_quick( 192, 168, 1, 255 ), xEndPoint.ipv4_settings.ulBroadcastAddress );
+
+    ulIPAddress = FreeRTOS_inet_addr_quick( 192, 168, 2, 10 );
+    FreeRTOS_SetEndPointConfiguration( &ulIPAddress, NULL, NULL, NULL, &xEndPoint );
+    TEST_ASSERT_EQUAL_HEX32( FreeRTOS_inet_addr_quick( 192, 168, 2, 255 ), xEndPoint.ipv4_settings.ulBroadcastAddress );
+
+    ulNetMask = FreeRTOS_inet_addr_quick( 255, 255, 255, 128 );
+    FreeRTOS_SetEndPointConfiguration( NULL, &ulNetMask, NULL, NULL, &xEndPoint );
+    TEST_ASSERT_EQUAL_HEX32( FreeRTOS_inet_addr_quick( 192, 168, 2, 127 ), xEndPoint.ipv4_settings.ulBroadcastAddress );
+}
+
+/**
  * @brief test_FreeRTOS_SetEndPointConfiguration_AllNull
  * To validate if FreeRTOS_SetEndPointConfiguration() supports NULL input.
  */
@@ -4254,6 +4275,7 @@ void test_FreeRTOS_SetEndPointConfiguration_AllNull( void )
     memset( &xEndPoint, 0, sizeof( xEndPoint ) );
 
     FreeRTOS_SetEndPointConfiguration( NULL, NULL, NULL, NULL, &xEndPoint );
+    TEST_ASSERT_EQUAL( 0, xEndPoint.ipv4_settings.ulBroadcastAddress );
 }
 
 /**
@@ -4274,6 +4296,7 @@ void test_FreeRTOS_SetEndPointConfiguration_IPv6Endpoint( void )
     FreeRTOS_SetEndPointConfiguration( &ulIPAddress, &ulNetMask, &ulGatewayAddress, &ulDNSServerAddress, &xEndPoint );
     TEST_ASSERT_EQUAL( 0, xEndPoint.ipv4_settings.ulIPAddress );
     TEST_ASSERT_EQUAL( 0, xEndPoint.ipv4_settings.ulNetMask );
+    TEST_ASSERT_EQUAL( 0, xEndPoint.ipv4_settings.ulBroadcastAddress );
     TEST_ASSERT_EQUAL( 0, xEndPoint.ipv4_settings.ulGatewayAddress );
     TEST_ASSERT_EQUAL( 0, xEndPoint.ipv4_settings.ulDNSServerAddresses[ 0 ] );
 }
