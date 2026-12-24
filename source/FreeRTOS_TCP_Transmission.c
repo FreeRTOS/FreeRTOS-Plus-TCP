@@ -1293,7 +1293,7 @@
 
                     if( ulReceiveLength < ulCurMSS ) /* Received a small message. */
                     {
-                        pxSocket->u.xTCP.usTimeout = ( uint16_t ) tcpDELAYED_ACK_SHORT_DELAY_MS;
+                        pxSocket->u.xTCP.usTimeout = ( uint16_t ) ipMS_TO_MIN_TICKS( tcpDELAYED_ACK_SHORT_DELAY_MS );
                     }
                     else
                     {
