@@ -112,16 +112,14 @@ BaseType_t vSocketBind( FreeRTOS_Socket_t * pxSocket,
                         size_t uxAddressLength,
                         BaseType_t xInternal )
 {
-    /* Return value is set to zero assuming socket bind will succeed. If it doesn't, it
-     * will hit an assert in the function.  */
-    BaseType_t xRet = 0;
-
     __CPROVER_assert( pxSocket != NULL,
                       "FreeRTOS precondition: pxSocket != NULL" );
+    __CPROVER_assert( pxSocket != FREERTOS_INVALID_SOCKET,
+                      "FreeRTOS precondition: pxSocket != FREERTOS_INVALID_SOCKET" );
     __CPROVER_assert( pxBindAddress != NULL,
                       "FreeRTOS precondition: pxBindAddress != NULL" );
 
-    return xRet;
+    return nondet_BaseType();
 }
 
 BaseType_t __CPROVER_file_local_FreeRTOS_DHCPv6_c_xDHCPv6ProcessEndPoint_HandleAdvertise( NetworkEndPoint_t * pxEndPoint,
