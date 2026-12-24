@@ -2951,6 +2951,12 @@ void test_FreeRTOS_multiply_int32( void )
 {
     int32_t lResult;
 
+    /* Exact limits and products just outside the signed range. */
+    TEST_ASSERT_EQUAL( ipINT32_MAX_VALUE, FreeRTOS_multiply_int32( ipINT32_MAX_VALUE, 1 ) );
+    TEST_ASSERT_EQUAL( ipINT32_MIN_VALUE, FreeRTOS_multiply_int32( ipINT32_MIN_VALUE, 1 ) );
+    TEST_ASSERT_EQUAL( ipINT32_MAX_VALUE, FreeRTOS_multiply_int32( ipINT32_MIN_VALUE, -1 ) );
+    TEST_ASSERT_EQUAL( ipINT32_MIN_VALUE, FreeRTOS_multiply_int32( -715827883, 3 ) );
+
     /* a > 0 */
     lResult = FreeRTOS_multiply_int32( ipINT32_MAX_VALUE, ipINT32_MAX_VALUE );
     TEST_ASSERT_EQUAL( ipINT32_MAX_VALUE, lResult );
