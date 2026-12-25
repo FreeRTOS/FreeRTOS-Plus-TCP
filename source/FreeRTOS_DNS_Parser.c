@@ -255,6 +255,35 @@
         return uxIndex;
     }
 
+    #if ( ipconfigDNS_USE_CALLBACKS == 1 )
+
+/**
+ * @brief The server answered that the name does not exist, or that it has no
+ *        address. Tell the asynchronous look-up now, rather than at its timeout.
+ *
+ * @param[in] pxSet The active parse set. Its parse position is at the first question.
+ */
+        static void prvReportNoAddress( ParseSet_t * pxSet )
+        {
+            /* mDNS has no such answer, and its look-ups are not matched by identifier. */
+            if( ( pxSet->usQuestions != 0U ) && ( pxSet->usPortNumber != ipMDNS_PORT ) )
+            {
+                if( DNS_ReadNameField( pxSet, sizeof( pxSet->pcName ) ) != 0U )
+                {
+                    void * pvSearchID = NULL;
+                    FOnDNSEvent xCallbackEvent = xDNSDoCallback( pxSet, &( pvSearchID ) );
+
+                    if( xCallbackEvent != NULL )
+                    {
+                        xCallbackEvent( pxSet->pcName, pvSearchID, NULL );
+                    }
+                }
+            }
+        }
+/*-----------------------------------------------------------*/
+
+    #endif /* ipconfigDNS_USE_CALLBACKS == 1 */
+
 /**
  * @brief Process a response packet from a DNS server, or an LLMNR reply.
  *
@@ -346,6 +375,9 @@
                     if( xSet.usAnswers == 0U )
                     {
                         /* This is a response that does not include answers. */
+                        #if ( ipconfigDNS_USE_CALLBACKS == 1 )
+                            prvReportNoAddress( &( xSet ) );
+                        #endif
                         xReturn = pdFALSE;
                         break;
                     }
@@ -367,6 +399,14 @@
                         #endif
                     }
                 }
+                #if ( ipconfigDNS_USE_CALLBACKS == 1 )
+                    else if( ( xSet.pxDNSMessageHeader->usFlags & dnsRX_FLAGS_MASK ) == dnsNAME_ERROR_RX_FLAGS )
+                    {
+                        prvReportNoAddress( &( xSet ) );
+                        xReturn = pdFALSE;
+                        break;
+                    }
+                #endif /* ipconfigDNS_USE_CALLBACKS == 1 */
                 else
                 {
                     if( xSet.usQuestions == 0U )
