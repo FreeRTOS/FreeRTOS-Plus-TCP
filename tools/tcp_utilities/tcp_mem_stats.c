@@ -374,11 +374,11 @@
             }
 
             xCurrentLine++;
-            configPRINTF( ( "TCPMemStat,CREATE,%s,%lu,%lu,%u,%u,%u%s\n",
+            configPRINTF( ( "TCPMemStat,CREATE,%s,%lu,%lu,%lu,%u,%u%s\n",
                             pcTypeName( xMemType ),
                             uxSize,
                             uxCurrentMallocSize + uxSize,
-                            uxNextObjectNumber,
+                            ( unsigned long ) uxNextObjectNumber,
                             xPortGetMinimumEverFreeHeapSize(),
                             xPortGetFreeHeapSize(),
                             pcExtra ) );
@@ -406,11 +406,11 @@
             else
             {
                 xCurrentLine++;
-                configPRINTF( ( "TCPMemStat,REMOVE,%s,-%lu,%lu,%x,%u,%u\n",
+                configPRINTF( ( "TCPMemStat,REMOVE,%s,-%lu,%lu,%lu,%u,%u\n",
                                 pcTypeName( pxFound->xMemType ),
                                 pxFound->uxSize,
                                 uxCurrentMallocSize - pxFound->uxSize,
-                                pxFound->uxNumber,
+                                ( unsigned long ) pxFound->uxNumber,
                                 xPortGetMinimumEverFreeHeapSize(),
                                 xPortGetFreeHeapSize() ) );
 
