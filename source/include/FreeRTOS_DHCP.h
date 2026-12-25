@@ -201,6 +201,7 @@ struct xDHCP_DATA
     /* Hold information on the current timer state. */
     TickType_t xDHCPTxTime;        /**< The time at which a request was sent, initialised with xTaskGetTickCount(). */
     TickType_t xDHCPTxPeriod;      /**< The maximum time to wait for a response. */
+    TickType_t xLeaseEndTime;      /**< The time at which the lease ends. */
     /* Try both without and with the broadcast flag */
     BaseType_t xUseBroadcast;      /**< pdTRUE if the broadcast bit 'dhcpBROADCAST' must be set. */
     /* Maintains the DHCP state machine state. */
