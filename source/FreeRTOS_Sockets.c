@@ -2148,6 +2148,20 @@ void * vSocketClose( FreeRTOS_Socket_t * pxSocket )
         {
             pxNetworkBuffer = ( ( NetworkBufferDescriptor_t * ) listGET_OWNER_OF_HEAD_ENTRY( &( pxSocket->u.xUDP.xWaitingPacketsList ) ) );
             ( void ) uxListRemove( &( pxNetworkBuffer->xBufferListItem ) );
+
+            #if ( ipconfigUSE_DNS == 1 ) && ( ipconfigDNS_USE_CALLBACKS == 1 )
+                {
+                    /* An asynchronous DNS look-up closes its socket without waiting
+                     * for the answer. An answer that was queued just before the
+                     * socket was unbound is treated here, in the same way as an
+                     * answer that comes after it. */
+                    if( pxNetworkBuffer->usPort == FreeRTOS_htons( ipDNS_PORT ) )
+                    {
+                        ( void ) xDNSHandlePacket( pxNetworkBuffer );
+                    }
+                }
+            #endif /* ( ipconfigUSE_DNS == 1 ) && ( ipconfigDNS_USE_CALLBACKS == 1 ) */
+
             vReleaseNetworkBufferAndDescriptor( pxNetworkBuffer );
         }
     }

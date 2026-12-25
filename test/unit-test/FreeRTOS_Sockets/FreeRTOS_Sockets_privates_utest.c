@@ -47,6 +47,7 @@
 #include "mock_FreeRTOS_IP.h"
 #include "mock_FreeRTOS_IP_Private.h"
 #include "mock_NetworkBufferManagement.h"
+#include "mock_FreeRTOS_DNS.h"
 #include "mock_FreeRTOS_Stream_Buffer.h"
 #include "mock_FreeRTOS_TCP_WIN.h"
 #include "mock_FreeRTOS_Routing.h"
@@ -1078,6 +1079,7 @@ void test_vSocketClose_UDP_SomeWaitingPackets( void )
     NetworkBufferDescriptor_t xNetworkBuffer;
     int i;
 
+    memset( &xNetworkBuffer, 0, sizeof( xNetworkBuffer ) );
     memset( &xSocket, 0xAB, sizeof( xSocket ) );
 
     xSocket.xEventGroup = NULL;
@@ -1097,6 +1099,48 @@ void test_vSocketClose_UDP_SomeWaitingPackets( void )
 
         listCURRENT_LIST_LENGTH_ExpectAndReturn( &( xSocket.u.xUDP.xWaitingPacketsList ), 4 - i );
     }
+
+    vPortFree_Expect( &xSocket );
+
+    pvReturn = vSocketClose( &xSocket );
+
+    TEST_ASSERT_EQUAL( NULL, pvReturn );
+}
+
+/**
+ * @brief Closing a UDP socket which has a DNS answer and another packet waiting.
+ *        Only the DNS answer goes to the DNS handler, before it is released.
+ */
+void test_vSocketClose_UDP_WaitingDNSAnswer( void )
+{
+    FreeRTOS_Socket_t xSocket;
+    void * pvReturn;
+    NetworkBufferDescriptor_t xDNSAnswer;
+    NetworkBufferDescriptor_t xOtherPacket;
+
+    memset( &xSocket, 0xAB, sizeof( xSocket ) );
+    memset( &xDNSAnswer, 0, sizeof( xDNSAnswer ) );
+    memset( &xOtherPacket, 0, sizeof( xOtherPacket ) );
+
+    xSocket.xEventGroup = NULL;
+    xSocket.ucProtocol = ( uint8_t ) FREERTOS_IPPROTO_UDP;
+    xDNSAnswer.usPort = FreeRTOS_htons( ipDNS_PORT );
+    xOtherPacket.usPort = FreeRTOS_htons( ipDNS_PORT + 1 );
+
+    listLIST_ITEM_CONTAINER_ExpectAndReturn( &( xSocket.xBoundSocketListItem ), NULL );
+
+    listCURRENT_LIST_LENGTH_ExpectAndReturn( &( xSocket.u.xUDP.xWaitingPacketsList ), 2 );
+    listGET_OWNER_OF_HEAD_ENTRY_ExpectAndReturn( &( xSocket.u.xUDP.xWaitingPacketsList ), &xDNSAnswer );
+    uxListRemove_ExpectAndReturn( &( xDNSAnswer.xBufferListItem ), 1 );
+    xDNSHandlePacket_ExpectAndReturn( &xDNSAnswer, pdFAIL );
+    vReleaseNetworkBufferAndDescriptor_Expect( &xDNSAnswer );
+
+    listCURRENT_LIST_LENGTH_ExpectAndReturn( &( xSocket.u.xUDP.xWaitingPacketsList ), 1 );
+    listGET_OWNER_OF_HEAD_ENTRY_ExpectAndReturn( &( xSocket.u.xUDP.xWaitingPacketsList ), &xOtherPacket );
+    uxListRemove_ExpectAndReturn( &( xOtherPacket.xBufferListItem ), 0 );
+    vReleaseNetworkBufferAndDescriptor_Expect( &xOtherPacket );
+
+    listCURRENT_LIST_LENGTH_ExpectAndReturn( &( xSocket.u.xUDP.xWaitingPacketsList ), 0 );
 
     vPortFree_Expect( &xSocket );
 
