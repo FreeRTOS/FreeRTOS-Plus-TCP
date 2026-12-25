@@ -260,7 +260,7 @@
         }
 
         {
-            #if ( ipconfigUSE_TCP_WIN != 0 )
+            #if ( ( ipconfigUSE_TCP != 0 ) && ( ipconfigUSE_TCP_WIN != 0 ) )
                 {
                     STATS_PRINTF( ( "TCPMemStat,TCP_WIN_SEG_COUNT,%u,%u,=B%d*C%d\n",
                                     ipconfigTCP_WIN_SEG_COUNT, sizeof( TCPSegment_t ), xCurrentLine, xCurrentLine ) );
