@@ -291,6 +291,24 @@
                 {
                     pxSocket->u.xTCP.pxPeerSocket = NULL;
                     xReturn = pdTRUE;
+
+                    if( pxSocket->u.xTCP.eTCPState == eTCP_LISTEN )
+                    {
+                        if( xTCPCheckNewClient( pxSocket ) != pdFALSE )
+                        {
+                            pxSocket->xEventBits |= ( EventBits_t ) eSOCKET_ACCEPT;
+
+                            #if ( ipconfigSUPPORT_SELECT_FUNCTION == 1 )
+                            {
+                                if( ( pxSocket->xSelectBits & ( ( EventBits_t ) eSELECT_READ ) ) != 0U )
+                                {
+                                    pxSocket->xEventBits |= ( ( EventBits_t ) eSELECT_READ ) << SOCKET_EVENT_BIT_COUNT;
+                                }
+                            }
+                            #endif
+                        }
+                    }
+
                     break;
                 }
             }
@@ -503,11 +521,11 @@
                 {
                     if( pxSocket->u.xTCP.bits.bReuseSocket == ipFALSE_BOOL )
                     {
-                        xHasCleared = vTCPRemoveTCPChild( pxSocket );
-                        ( void ) xHasCleared;
-
                         pxSocket->u.xTCP.bits.bPassQueued = ipFALSE_BOOL;
                         pxSocket->u.xTCP.bits.bPassAccept = ipFALSE_BOOL;
+
+                        xHasCleared = vTCPRemoveTCPChild( pxSocket );
+                        ( void ) xHasCleared;
                         configASSERT( xIsCallingFromIPTask() != pdFALSE );
                         vSocketCloseNextTime( pxSocket );
                     }
