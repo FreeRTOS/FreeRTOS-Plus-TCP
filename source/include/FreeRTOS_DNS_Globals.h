@@ -43,12 +43,14 @@
     #define dnsOUTGOING_FLAGS       0x0001U     /**< Little endian representation of standard query. */
     #define dnsRX_FLAGS_MASK        0x0f80U     /**< Little endian:  The bits of interest in the flags field of incoming DNS messages. */
     #define dnsEXPECTED_RX_FLAGS    0x0080U     /**< Little Endian: Should be a response, without any errors. */
+    #define dnsNAME_ERROR_RX_FLAGS  0x0380U     /**< Little Endian: A response saying that the name does not exist (NXDOMAIN). */
 #else
     #define dnsDNS_PORT             0x0035U     /**< Big endian: Port used for DNS. */
     #define dnsONE_QUESTION         0x0001U     /**< Big endian representation of a DNS question.*/
     #define dnsOUTGOING_FLAGS       0x0100U     /**< Big endian representation of standard query. */
     #define dnsRX_FLAGS_MASK        0x800fU     /**< Big endian: The bits of interest in the flags field of incoming DNS messages. */
     #define dnsEXPECTED_RX_FLAGS    0x8000U     /**< Big endian: Should be a response, without any errors. */
+    #define dnsNAME_ERROR_RX_FLAGS  0x8003U     /**< Big endian: A response saying that the name does not exist (NXDOMAIN). */
 
 #endif /* ipconfigBYTE_ORDER */
 #if ( ipconfigUSE_DNS != 0 )

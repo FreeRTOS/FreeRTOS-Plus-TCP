@@ -68,6 +68,7 @@ typedef void (* FOnDNSEvent ) ( const char * /* pcName */,
 /* ===========================   GLOBAL VARIABLES =========================== */
 static int callback_called = 0;
 static void * pvCallbackSearchID = NULL;
+static struct freertos_addrinfo * pxCallbackAddress = NULL;
 static BaseType_t hook_return = pdFALSE;
 static BaseType_t hook_called = pdFALSE;
 
@@ -80,6 +81,7 @@ static void dns_callback( const char * pcName,
 {
     callback_called = 1;
     pvCallbackSearchID = pvSearchID;
+    pxCallbackAddress = pxAddressInfo;
 }
 
 /* Hands out a different search ID on each call, as xDNSDoCallback() does when
@@ -2153,6 +2155,93 @@ void test_DNS_ParseDNSReply_requested_name_match_accepted( void )
     TEST_ASSERT_EQUAL( 0U, ret );
 }
 
+
+/* Parse a reply without answers to a look-up of "aaa", and return what
+ * DNS_ParseDNSReply() returns. */
+static uint32_t prvParseReplyWithoutAnswers( uint16_t usFlags,
+                                             uint16_t usQuestions,
+                                             uint8_t ucNameLength,
+                                             uint16_t usPort )
+{
+    uint8_t pucUDPPayloadBuffer[ sizeof( DNSMessage_t ) + 9U ];
+    DNSMessage_t * pxHeader = ( DNSMessage_t * ) pucUDPPayloadBuffer;
+
+    memset( pucUDPPayloadBuffer, 0x00, sizeof( pucUDPPayloadBuffer ) );
+    pxHeader->usFlags = usFlags;
+    pxHeader->usQuestions = FreeRTOS_htons( usQuestions );
+    pucUDPPayloadBuffer[ sizeof( DNSMessage_t ) ] = ucNameLength;
+    memcpy( &( pucUDPPayloadBuffer[ sizeof( DNSMessage_t ) + 1U ] ), "aaa", 3 );
+
+    callback_called = 0;
+    pvCallbackSearchID = NULL;
+    pxCallbackAddress = ( struct freertos_addrinfo * ) 0x1234;
+
+    return DNS_ParseDNSReply( pucUDPPayloadBuffer,
+                              sizeof( pucUDPPayloadBuffer ),
+                              NULL,
+                              pdFALSE,
+                              usPort,
+                              NULL );
+}
+
+/**
+ * @brief The server says that the name does not exist. The look-up is told
+ *        at once, without an address.
+ */
+void test_DNS_ParseDNSReply_name_error_calls_callback( void )
+{
+    uint32_t ret;
+
+    xDNSDoCallback_Stub( xStubDNSDoCallback );
+
+    ret = prvParseReplyWithoutAnswers( dnsNAME_ERROR_RX_FLAGS, 1U, 3U, ipDNS_PORT );
+
+    TEST_ASSERT_EQUAL( 0U, ret );
+    TEST_ASSERT_EQUAL( 1, callback_called );
+    TEST_ASSERT_EQUAL_PTR( 0x1111, pvCallbackSearchID );
+    TEST_ASSERT_NULL( pxCallbackAddress );
+}
+
+/**
+ * @brief The name exists but has no address of the type that was asked for.
+ */
+void test_DNS_ParseDNSReply_no_records_calls_callback( void )
+{
+    uint32_t ret;
+
+    xDNSDoCallback_Stub( xStubDNSDoCallback );
+
+    ret = prvParseReplyWithoutAnswers( dnsEXPECTED_RX_FLAGS, 1U, 3U, ipDNS_PORT );
+
+    TEST_ASSERT_EQUAL( 0U, ret );
+    TEST_ASSERT_EQUAL( 1, callback_called );
+    TEST_ASSERT_EQUAL_PTR( 0x1111, pvCallbackSearchID );
+    TEST_ASSERT_NULL( pxCallbackAddress );
+}
+
+/**
+ * @brief No look-up has this identifier and name, so nothing is called.
+ */
+void test_DNS_ParseDNSReply_name_error_no_matching_lookup( void )
+{
+    xDNSDoCallback_ExpectAnyArgsAndReturn( NULL );
+
+    TEST_ASSERT_EQUAL( 0U, prvParseReplyWithoutAnswers( dnsNAME_ERROR_RX_FLAGS, 1U, 3U, ipDNS_PORT ) );
+    TEST_ASSERT_EQUAL( 0, callback_called );
+}
+
+/**
+ * @brief Without a question, with a name that runs past the end, or from the
+ *        mDNS port, no look-up is searched for: xDNSDoCallback() has no
+ *        expectation here, so CMock fails when it is called.
+ */
+void test_DNS_ParseDNSReply_name_error_ignored( void )
+{
+    TEST_ASSERT_EQUAL( 0U, prvParseReplyWithoutAnswers( dnsNAME_ERROR_RX_FLAGS, 0U, 3U, ipDNS_PORT ) );
+    TEST_ASSERT_EQUAL( 0U, prvParseReplyWithoutAnswers( dnsNAME_ERROR_RX_FLAGS, 1U, 60U, ipDNS_PORT ) );
+    TEST_ASSERT_EQUAL( 0U, prvParseReplyWithoutAnswers( dnsNAME_ERROR_RX_FLAGS, 1U, 3U, ipMDNS_PORT ) );
+    TEST_ASSERT_EQUAL( 0, callback_called );
+}
 
 /**
  * @brief ensures that the ip set in Setup is passed to the network with
