@@ -36,7 +36,8 @@
 
 /*
  * Called from xProcessReceivedTCPPacket. Parse the TCP option(s) received,
- * if present. This function returns pdFALSE if the options are not well formed.
+ * if present. If pxSocket is NULL, validate options without modifying socket
+ * state. This function returns pdFALSE if the options are not well formed.
  */
 BaseType_t prvCheckOptions( FreeRTOS_Socket_t * pxSocket,
                             const NetworkBufferDescriptor_t * pxNetworkBuffer );

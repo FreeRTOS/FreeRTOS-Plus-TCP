@@ -2118,10 +2118,38 @@ void test_xProcessReceivedTCPPacket_Listen_State_Syn_With_Op_Check_Failed( void 
     uxIPHeaderSizePacket_ExpectAnyArgsAndReturn( ipSIZE_OF_IPv4_HEADER );
     pxTCPSocketLookup_ExpectAnyArgsAndReturn( pxSocket );
     prvTCPSocketIsActive_ExpectAnyArgsAndReturn( pdTRUE );
-    prvHandleListen_ExpectAnyArgsAndReturn( pxSocket );
+    prvCheckOptions_ExpectAndReturn( NULL, pxNetworkBuffer, pdFALSE );
+
+    Return = xProcessReceivedTCPPacket( pxNetworkBuffer );
+    TEST_ASSERT_EQUAL( pdFALSE, Return );
+}
+
+/**
+ * @brief This function validates failure in processing received TCP
+ *        packet when tcp state is eESTABLISHED and option check fails.
+ */
+void test_xProcessReceivedTCPPacket_Establish_State_With_Op_Check_Failed( void )
+{
+    BaseType_t Return = pdFALSE;
+
+    pxNetworkBuffer = &xNetworkBuffer;
+    pxNetworkBuffer->pucEthernetBuffer = ucEthernetBuffer;
+    pxSocket = &xSocket;
+    ProtocolHeaders_t * pxProtocolHeaders = ( ( ProtocolHeaders_t * ) &( pxNetworkBuffer->pucEthernetBuffer[ ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv4_HEADER ] ) );
+
+    pxNetworkBuffer->xDataLength = 100;
+    pxSocket->u.xTCP.eTCPState = eESTABLISHED;
+    pxSocket->u.xTCP.usTimeout = 1000;
+    pxProtocolHeaders->xTCPHeader.ucTCPFlags = tcpTCP_FLAG_ACK;
+    pxProtocolHeaders->xTCPHeader.ucTCPOffset = 0x80;
+
+    uxIPHeaderSizePacket_ExpectAnyArgsAndReturn( ipSIZE_OF_IPv4_HEADER );
+    pxTCPSocketLookup_ExpectAnyArgsAndReturn( pxSocket );
+    prvTCPSocketIsActive_ExpectAnyArgsAndReturn( pdTRUE );
+    uxIPHeaderSizeSocket_ExpectAnyArgsAndReturn( ipSIZE_OF_IPv4_HEADER );
     xTaskGetTickCount_ExpectAndReturn( 1000 );
     xTaskGetTickCount_ExpectAndReturn( 1500 );
-    prvCheckOptions_ExpectAnyArgsAndReturn( pdFALSE );
+    prvCheckOptions_ExpectAndReturn( pxSocket, pxNetworkBuffer, pdFALSE );
 
     Return = xProcessReceivedTCPPacket( pxNetworkBuffer );
     TEST_ASSERT_EQUAL( pdFALSE, Return );
@@ -2151,10 +2179,11 @@ void test_xProcessReceivedTCPPacket_Listen_State_Syn_With_Op_Sent_Something_Buff
     uxIPHeaderSizePacket_ExpectAnyArgsAndReturn( ipSIZE_OF_IPv4_HEADER );
     pxTCPSocketLookup_ExpectAnyArgsAndReturn( pxSocket );
     prvTCPSocketIsActive_ExpectAnyArgsAndReturn( pdTRUE );
+    prvCheckOptions_ExpectAndReturn( NULL, pxNetworkBuffer, pdTRUE );
     prvHandleListen_ExpectAnyArgsAndReturn( pxSocket );
     xTaskGetTickCount_ExpectAndReturn( 1000 );
     xTaskGetTickCount_ExpectAndReturn( 1500 );
-    prvCheckOptions_ExpectAnyArgsAndReturn( pdTRUE );
+    prvCheckOptions_ExpectAndReturn( pxSocket, pxNetworkBuffer, pdTRUE );
     prvTCPHandleState_ExpectAnyArgsAndReturn( 70 );
     prvTCPSendRepeated_ExpectAnyArgsAndReturn( 70 );
     prvTCPSendRepeated_ReturnThruPtr_ppxNetworkBuffer( &pNullBuffer );

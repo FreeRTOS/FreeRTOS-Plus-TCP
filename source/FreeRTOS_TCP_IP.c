@@ -832,14 +832,24 @@
                     }
                     else
                     {
-                        /* prvHandleListen() will either return a newly created socket
-                         * (if bReuseSocket is false), otherwise it returns the current
-                         * socket which will later get connected. */
-                        pxSocket = prvHandleListen( pxSocket, pxNetworkBuffer );
-
-                        if( pxSocket == NULL )
+                        /* Validate TCP options before prvHandleListen() allocates a child socket
+                         * or transitions a reused listening socket out of eTCP_LISTEN. */
+                        if( ( pxTCPHeader->ucTCPOffset & tcpTCP_OFFSET_LENGTH_BITS ) > tcpTCP_OFFSET_STANDARD_LENGTH )
                         {
-                            xResult = pdFAIL;
+                            xResult = prvCheckOptions( NULL, pxNetworkBuffer );
+                        }
+
+                        if( xResult != pdFAIL )
+                        {
+                            /* prvHandleListen() will either return a newly created socket
+                             * (if bReuseSocket is false), otherwise it returns the current
+                             * socket which will later get connected. */
+                            pxSocket = prvHandleListen( pxSocket, pxNetworkBuffer );
+
+                            if( pxSocket == NULL )
+                            {
+                                xResult = pdFAIL;
+                            }
                         }
                     }
                 } /* if( pxSocket->u.xTCP.eTCPState == eTCP_LISTEN ). */
