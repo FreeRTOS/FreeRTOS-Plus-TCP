@@ -85,7 +85,7 @@ void harness()
         pvBuffer = &pxNetworkBuffer->pucEthernetBuffer[ ipconfigBUFFER_PADDING + sizeof( UDPPacket_t ) ];
     }
 
-    __CPROVER_assume( ( ( *pucIPType ) & 0xf0 == ipTYPE_IPv4 ) || ( ( *pucIPType ) & 0xf0 == ipTYPE_IPv6 ) );
+    __CPROVER_assume( ( ( ( *pucIPType ) & 0xf0 ) == ipTYPE_IPv4 ) || ( ( ( *pucIPType ) & 0xf0 ) == ipTYPE_IPv6 ) );
 
     ( void ) pxUDPPayloadBuffer_to_NetworkBuffer( pvBuffer );
 }
