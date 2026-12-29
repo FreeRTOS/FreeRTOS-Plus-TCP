@@ -518,7 +518,7 @@
                                ( int ) xHasCleared ) );
         }
 
-        if( ( eTCPState == eCLOSE_WAIT ) && ( pxSocket->u.xTCP.bits.bReuseSocket == ipTRUE_BOOL ) )
+        if( ( ( eTCPState == eCLOSE_WAIT ) || ( eTCPState == eCLOSED ) ) && ( pxSocket->u.xTCP.bits.bReuseSocket == ipTRUE_BOOL ) )
         {
             switch( xPreviousState )
             {
