@@ -57,7 +57,7 @@ BaseType_t prvTCPHandleFin( FreeRTOS_Socket_t * pxSocket,
                             const NetworkBufferDescriptor_t * pxNetworkBuffer );
 
 BaseType_t prvHandleSynReceived( FreeRTOS_Socket_t * pxSocket,
-                                 const NetworkBufferDescriptor_t * pxNetworkBuffer,
+                                 NetworkBufferDescriptor_t * pxNetworkBuffer,
                                  uint32_t ulReceiveLength,
                                  UBaseType_t uxOptionsLength );
 
@@ -394,6 +394,7 @@ void test_prvHandleSynReceived_ExpSYNStateConnectSyn( void )
     pxSocket->u.xTCP.eTCPState = eCONNECT_SYN;
     pxTCPHeader->ucTCPFlags = tcpTCP_FLAG_SYN | tcpTCP_FLAG_ACK;
     pxTCPHeader->ulSequenceNumber = 0;
+    pxTCPHeader->ulAckNr = FreeRTOS_htonl( pxTCPWindow->ulOurSequenceNumber + 1U );
 
     uxIPHeaderSizeSocket_IgnoreAndReturn( ipSIZE_OF_IPv4_HEADER );
     vTCPWindowInit_ExpectAnyArgs();
@@ -401,7 +402,7 @@ void test_prvHandleSynReceived_ExpSYNStateConnectSyn( void )
     vTCPStateChange_ExpectAnyArgs();
 
     xSendLength = prvHandleSynReceived( pxSocket,
-                                        ( const NetworkBufferDescriptor_t * ) pxNetworkBuffer,
+                                        pxNetworkBuffer,
                                         0,
                                         0 );
     TEST_ASSERT_EQUAL( 40, xSendLength );
@@ -428,6 +429,7 @@ void test_prvHandleSynReceived_ExpSYNStateConnectSynIPv6( void )
     pxSocket->u.xTCP.eTCPState = eCONNECT_SYN;
     pxTCPHeader->ucTCPFlags = tcpTCP_FLAG_SYN | tcpTCP_FLAG_ACK;
     pxTCPHeader->ulSequenceNumber = 0;
+    pxTCPHeader->ulAckNr = FreeRTOS_htonl( pxTCPWindow->ulOurSequenceNumber + 1U );
 
     uxIPHeaderSizeSocket_IgnoreAndReturn( ipSIZE_OF_IPv4_HEADER );
     vTCPWindowInit_ExpectAnyArgs();
@@ -435,7 +437,7 @@ void test_prvHandleSynReceived_ExpSYNStateConnectSynIPv6( void )
     vTCPStateChange_ExpectAnyArgs();
 
     xSendLength = prvHandleSynReceived( pxSocket,
-                                        ( const NetworkBufferDescriptor_t * ) pxNetworkBuffer,
+                                        pxNetworkBuffer,
                                         0,
                                         0 );
     TEST_ASSERT_EQUAL( 40, xSendLength );
@@ -467,7 +469,7 @@ void test_prvHandleSynReceived_NotSYNStateConnectSyn( void )
     vTCPStateChange_ExpectAnyArgs();
 
     xSendLength = prvHandleSynReceived( pxSocket,
-                                        ( const NetworkBufferDescriptor_t * ) pxNetworkBuffer,
+                                        pxNetworkBuffer,
                                         0,
                                         0 );
     TEST_ASSERT_EQUAL( 40, xSendLength );
@@ -499,7 +501,7 @@ void test_prvHandleSynReceived_NotExpSYNStateSynreceived( void )
     vTCPStateChange_ExpectAnyArgs();
 
     xSendLength = prvHandleSynReceived( pxSocket,
-                                        ( const NetworkBufferDescriptor_t * ) pxNetworkBuffer,
+                                        pxNetworkBuffer,
                                         0,
                                         0 );
     TEST_ASSERT_EQUAL( 40, xSendLength );
@@ -525,13 +527,14 @@ void test_prvHandleSynReceived_ExpACKStateSynreceivedZeroData( void )
     pxSocket->u.xTCP.eTCPState = eSYN_RECEIVED;
     pxTCPHeader->ucTCPFlags = tcpTCP_FLAG_ACK;
     pxTCPHeader->ulSequenceNumber = 0;
+    pxTCPHeader->ulAckNr = FreeRTOS_htonl( pxTCPWindow->ulOurSequenceNumber + 1U );
 
     uxIPHeaderSizeSocket_IgnoreAndReturn( ipSIZE_OF_IPv4_HEADER );
     FreeRTOS_inet_ntop_ExpectAnyArgsAndReturn( ( void * ) 0x1234 );
     vTCPStateChange_ExpectAnyArgs();
 
     xSendLength = prvHandleSynReceived( pxSocket,
-                                        ( const NetworkBufferDescriptor_t * ) pxNetworkBuffer,
+                                        pxNetworkBuffer,
                                         0,
                                         0 );
     TEST_ASSERT_EQUAL( 0, xSendLength );
@@ -558,16 +561,85 @@ void test_prvHandleSynReceived_ExpACKStateSynreceivedNonZeroDataWinScaling( void
     pxSocket->u.xTCP.bits.bWinScaling = pdTRUE;
     pxTCPHeader->ucTCPFlags = tcpTCP_FLAG_ACK;
     pxTCPHeader->ulSequenceNumber = 0;
+    pxTCPHeader->ulAckNr = FreeRTOS_htonl( pxTCPWindow->ulOurSequenceNumber + 1U );
 
     uxIPHeaderSizeSocket_IgnoreAndReturn( ipSIZE_OF_IPv4_HEADER );
     FreeRTOS_inet_ntop_ExpectAnyArgsAndReturn( ( void * ) 0x1234 );
     vTCPStateChange_ExpectAnyArgs();
 
     xSendLength = prvHandleSynReceived( pxSocket,
-                                        ( const NetworkBufferDescriptor_t * ) pxNetworkBuffer,
+                                        pxNetworkBuffer,
                                         20,
                                         0 );
     TEST_ASSERT_EQUAL( 40, xSendLength );
+}
+
+/**
+ * @brief Reject a SYN+ACK with an unexpected ACK number in eCONNECT_SYN.
+ */
+void test_prvHandleSynReceived_BadAckStateConnectSyn( void )
+{
+    BaseType_t xSendLength = 0;
+
+    pxSocket = &xSocket;
+    pxNetworkBuffer = &xNetworkBuffer;
+    pxNetworkBuffer->pucEthernetBuffer = ucEthernetBuffer;
+
+    /* Map the ethernet buffer onto the ProtocolHeader_t struct for easy access to the fields. */
+    ProtocolHeaders_t * pxProtocolHeaders = ( ( ProtocolHeaders_t * )
+                                              &( pxNetworkBuffer->pucEthernetBuffer[ ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv4_HEADER ] ) );
+    TCPHeader_t * pxTCPHeader = &( pxProtocolHeaders->xTCPHeader );
+    TCPWindow_t * pxTCPWindow = &pxSocket->u.xTCP.xTCPWindow;
+
+    pxSocket->u.xTCP.eTCPState = eCONNECT_SYN;
+    pxTCPWindow->ulOurSequenceNumber = 1000U;
+    pxTCPHeader->ucTCPFlags = tcpTCP_FLAG_SYN | tcpTCP_FLAG_ACK;
+    pxTCPHeader->ulSequenceNumber = 0;
+    pxTCPHeader->ulAckNr = FreeRTOS_htonl( 1002U );
+
+    uxIPHeaderSizeSocket_IgnoreAndReturn( ipSIZE_OF_IPv4_HEADER );
+    prvTCPSendReset_ExpectAndReturn( pxNetworkBuffer, pdTRUE );
+
+    xSendLength = prvHandleSynReceived( pxSocket,
+                                        pxNetworkBuffer,
+                                        0,
+                                        0 );
+    TEST_ASSERT_EQUAL( 0, xSendLength );
+    TEST_ASSERT_EQUAL( eCONNECT_SYN, pxSocket->u.xTCP.eTCPState );
+}
+
+/**
+ * @brief Reject an ACK with an unexpected ACK number in eSYN_RECEIVED.
+ */
+void test_prvHandleSynReceived_BadAckStateSynreceived( void )
+{
+    BaseType_t xSendLength = 0;
+
+    pxSocket = &xSocket;
+    pxNetworkBuffer = &xNetworkBuffer;
+    pxNetworkBuffer->pucEthernetBuffer = ucEthernetBuffer;
+
+    /* Map the ethernet buffer onto the ProtocolHeader_t struct for easy access to the fields. */
+    ProtocolHeaders_t * pxProtocolHeaders = ( ( ProtocolHeaders_t * )
+                                              &( pxNetworkBuffer->pucEthernetBuffer[ ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv4_HEADER ] ) );
+    TCPHeader_t * pxTCPHeader = &( pxProtocolHeaders->xTCPHeader );
+    TCPWindow_t * pxTCPWindow = &pxSocket->u.xTCP.xTCPWindow;
+
+    pxSocket->u.xTCP.eTCPState = eSYN_RECEIVED;
+    pxTCPWindow->ulOurSequenceNumber = 1000U;
+    pxTCPHeader->ucTCPFlags = tcpTCP_FLAG_ACK;
+    pxTCPHeader->ulSequenceNumber = 0;
+    pxTCPHeader->ulAckNr = FreeRTOS_htonl( 999U );
+
+    uxIPHeaderSizeSocket_IgnoreAndReturn( ipSIZE_OF_IPv4_HEADER );
+    prvTCPSendReset_ExpectAndReturn( pxNetworkBuffer, pdTRUE );
+
+    xSendLength = prvHandleSynReceived( pxSocket,
+                                        pxNetworkBuffer,
+                                        0,
+                                        0 );
+    TEST_ASSERT_EQUAL( 0, xSendLength );
+    TEST_ASSERT_EQUAL( eSYN_RECEIVED, pxSocket->u.xTCP.eTCPState );
 }
 
 /**
@@ -1381,6 +1453,7 @@ void test_prvTCPHandleState_SynReceivedFlagNotSyn( void )
 
     pxSocket->u.xTCP.eTCPState = eSYN_RECEIVED;
     pxTCPHeader->ucTCPFlags = tcpTCP_FLAG_ACK;
+    pxTCPHeader->ulAckNr = FreeRTOS_htonl( pxTCPWindow->ulOurSequenceNumber + 1U );
     pxSocket->u.xTCP.txStream = NULL;
     pxSocket->u.xTCP.bits.bFinSent = pdFALSE;
     pxSocket->u.xTCP.bits.bFinAccepted = pdFALSE;

@@ -71,7 +71,7 @@
  * eCONNECT_SYN.
  */
     static BaseType_t prvHandleSynReceived( FreeRTOS_Socket_t * pxSocket,
-                                            const NetworkBufferDescriptor_t * pxNetworkBuffer,
+                                            NetworkBufferDescriptor_t * pxNetworkBuffer,
                                             uint32_t ulReceiveLength,
                                             UBaseType_t uxOptionsLength );
 
@@ -342,7 +342,7 @@
  * @return Length of the data to be sent.
  */
     static BaseType_t prvHandleSynReceived( FreeRTOS_Socket_t * pxSocket,
-                                            const NetworkBufferDescriptor_t * pxNetworkBuffer,
+                                            NetworkBufferDescriptor_t * pxNetworkBuffer,
                                             uint32_t ulReceiveLength,
                                             UBaseType_t uxOptionsLength )
     {
@@ -357,6 +357,7 @@
         TCPWindow_t * pxTCPWindow = &pxSocket->u.xTCP.xTCPWindow;
         uint8_t ucTCPFlags = pxTCPHeader->ucTCPFlags;
         uint32_t ulSequenceNumber = FreeRTOS_ntohl( pxTCPHeader->ulSequenceNumber );
+        uint32_t ulAckNumber = FreeRTOS_ntohl( pxTCPHeader->ulAckNr );
         BaseType_t xSendLength = 0;
         UBaseType_t uxIntermediateResult = 0U;
 
@@ -392,6 +393,18 @@
             xSendLength = ( BaseType_t ) uxIntermediateResult;
 
             pxTCPHeader->ucTCPOffset = ( uint8_t ) ( ( ipSIZE_OF_TCP_HEADER + uxOptionsLength ) << 2 );
+        }
+        else if( ulAckNumber != ( pxTCPWindow->ulOurSequenceNumber + 1U ) )
+        {
+            /* RFC 9293 Section 3.10.7.3 / 3.10.7.4: an unacceptable ACK in
+             * eCONNECT_SYN or eSYN_RECEIVED triggers an RST with SEQ=SEG.ACK
+             * while leaving the socket in its current state. */
+            FreeRTOS_debug_printf( ( "%s: unexpected ACK %u expected %u\n",
+                                     ( pxSocket->u.xTCP.eTCPState == ( uint8_t ) eSYN_RECEIVED ) ? "eSYN_RECEIVED" : "eCONNECT_SYN",
+                                     ( unsigned ) ulAckNumber,
+                                     ( unsigned ) ( pxTCPWindow->ulOurSequenceNumber + 1U ) ) );
+
+            ( void ) prvTCPSendReset( pxNetworkBuffer );
         }
         else
         {
