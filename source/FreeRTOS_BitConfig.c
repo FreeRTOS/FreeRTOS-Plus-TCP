@@ -105,7 +105,8 @@ BaseType_t xBitConfig_read_uc( BitConfig_t * pxConfig,
 
     if( pxConfig->xHasError == pdFALSE )
     {
-        if( ( pxConfig->uxIndex + uxNeeded ) <= pxConfig->uxSize )
+        if( ( pxConfig->uxIndex <= pxConfig->uxSize ) &&
+            ( uxNeeded <= ( pxConfig->uxSize - pxConfig->uxIndex ) ) )
         {
             if( pucData != NULL )
             {
@@ -251,7 +252,8 @@ void vBitConfig_write_uc( BitConfig_t * pxConfig,
 
     if( pxConfig->xHasError == pdFALSE )
     {
-        if( ( pxConfig->uxIndex + uxNeeded ) <= pxConfig->uxSize )
+        if( ( pxConfig->uxIndex <= pxConfig->uxSize ) &&
+            ( uxNeeded <= ( pxConfig->uxSize - pxConfig->uxIndex ) ) )
         {
             uint8_t * pucDestination = &( pxConfig->ucContents[ pxConfig->uxIndex ] );
             ( void ) memcpy( pucDestination, pucData, uxNeeded );
