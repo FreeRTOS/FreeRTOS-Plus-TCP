@@ -327,6 +327,104 @@
     }
     /*-----------------------------------------------------------*/
 
+/**
+ * @brief prvHandleFinReceived(): called from prvHandleSynReceived() and
+ *        prvHandleEstablished(). Checks whether a received FIN can be accepted,
+ *        i.e. whether all Rx data has been received and all Tx data has been
+ *        sent. If so, the connection closure is handled by prvTCPHandleFin().
+ *
+ * @param[in] pxSocket The socket owning the connection.
+ * @param[in] pxNetworkBuffer The pointer to the network buffer carrying the
+ *                             packet.
+ * @param[in] ucTCPFlags The TCP flags of the received packet.
+ * @param[in] ulSequenceNumber The sequence number of the received packet.
+ * @param[in] ulReceiveLength Length in bytes of the data received.
+ * @param[out] pxMayClose Set to pdTRUE when the FIN has been accepted,
+ *                        pdFALSE otherwise.
+ *
+ * @return Length of the data to be sent.
+ */
+    static BaseType_t prvHandleFinReceived( FreeRTOS_Socket_t * pxSocket,
+                                            const NetworkBufferDescriptor_t * pxNetworkBuffer,
+                                            uint8_t ucTCPFlags,
+                                            uint32_t ulSequenceNumber,
+                                            uint32_t ulReceiveLength,
+                                            BaseType_t * pxMayClose )
+    {
+        TCPWindow_t * pxTCPWindow = &pxSocket->u.xTCP.xTCPWindow;
+        BaseType_t xSendLength = 0, xMayClose = pdFALSE, bRxComplete, bTxDone;
+        int32_t lDistance;
+        uint32_t ulIntermediateResult;
+
+        if( ( pxSocket->u.xTCP.bits.bFinAccepted != ipFALSE_BOOL ) || ( ( ucTCPFlags & ( uint8_t ) tcpTCP_FLAG_FIN ) != 0U ) )
+        {
+            /* Peer is requesting to stop, see if we're really finished. */
+            xMayClose = pdTRUE;
+            ulIntermediateResult = ulSequenceNumber + ulReceiveLength - pxTCPWindow->rx.ulCurrentSequenceNumber;
+            lDistance = ( int32_t ) ulIntermediateResult;
+
+            /* Checks are only necessary if we haven't sent a FIN yet. */
+            if( pxSocket->u.xTCP.bits.bFinSent == ipFALSE_BOOL )
+            {
+                /* xTCPWindowTxDone returns true when all Tx queues are empty. */
+                bRxComplete = xTCPWindowRxEmpty( pxTCPWindow );
+                bTxDone = xTCPWindowTxDone( pxTCPWindow );
+
+                if( ( bRxComplete == 0 ) || ( bTxDone == 0 ) )
+                {
+                    /* Refusing FIN: Rx incomplete 1 optlen 4 tx done 1. */
+                    FreeRTOS_debug_printf( ( "Refusing FIN[%u,%u]: RxCompl %d tx done %d\n",
+                                             pxSocket->usLocalPort,
+                                             pxSocket->u.xTCP.usRemotePort,
+                                             ( int ) bRxComplete,
+                                             ( int ) bTxDone ) );
+                    xMayClose = pdFALSE;
+
+                    /* This action is necessary to ensure proper handling of any subsequent packets that
+                     * may arrive after the refused FIN packet. Note that we only update it when the sequence
+                     * of FIN packet is correct. Otherwise, we wait for re-transmission. */
+                    if( lDistance <= 1 )
+                    {
+                        pxTCPWindow->rx.ulCurrentSequenceNumber = pxTCPWindow->rx.ulFINSequenceNumber + 1U;
+                    }
+                }
+                else if( lDistance > 1 )
+                {
+                    FreeRTOS_debug_printf( ( "Refusing FIN: Rx not complete %d (cur %u high %u)\n",
+                                             ( int ) lDistance,
+                                             ( unsigned ) ( pxTCPWindow->rx.ulCurrentSequenceNumber - pxTCPWindow->rx.ulFirstSequenceNumber ),
+                                             ( unsigned ) ( pxTCPWindow->rx.ulHighestSequenceNumber - pxTCPWindow->rx.ulFirstSequenceNumber ) ) );
+
+                    xMayClose = pdFALSE;
+                }
+                else
+                {
+                    /* Empty else marker. */
+                }
+            }
+
+            if( xTCPWindowLoggingLevel > 0 )
+            {
+                FreeRTOS_debug_printf( ( "TCP: FIN received, mayClose = %d (Rx %u Len %d, Tx %u)\n",
+                                         ( int ) xMayClose,
+                                         ( unsigned ) ( ulSequenceNumber - pxSocket->u.xTCP.xTCPWindow.rx.ulFirstSequenceNumber ),
+                                         ( unsigned ) ulReceiveLength,
+                                         ( unsigned ) ( pxTCPWindow->tx.ulCurrentSequenceNumber - pxSocket->u.xTCP.xTCPWindow.tx.ulFirstSequenceNumber ) ) );
+            }
+
+            if( xMayClose != pdFALSE )
+            {
+                pxSocket->u.xTCP.bits.bFinAccepted = ipTRUE_BOOL;
+                xSendLength = prvTCPHandleFin( pxSocket, pxNetworkBuffer );
+            }
+        }
+
+        *pxMayClose = xMayClose;
+
+        return xSendLength;
+    }
+    /*-----------------------------------------------------------*/
+
 
 /**
  * @brief prvHandleSynReceived(): called from prvTCPHandleState(). Called
@@ -359,6 +457,7 @@
         uint32_t ulSequenceNumber = FreeRTOS_ntohl( pxTCPHeader->ulSequenceNumber );
         BaseType_t xSendLength = 0;
         UBaseType_t uxIntermediateResult = 0U;
+        uint8_t ucFlagsReceived;
 
         /* Either expect a ACK or a SYN+ACK. */
         uint8_t ucExpect = tcpTCP_FLAG_ACK;
@@ -369,7 +468,14 @@
             ucExpect |= tcpTCP_FLAG_SYN;
         }
 
-        if( ( ucTCPFlags & ucFlagsMask ) != ucExpect )
+        ucFlagsReceived = ucTCPFlags & ucFlagsMask;
+
+        /* In eSYN_RECEIVED, an ACK combined with a FIN is also acceptable:
+         * RFC 793 section 3.9 (SEGMENT ARRIVES, SYN-RECEIVED) moves the
+         * connection to ESTABLISHED and then processes the FIN bit. */
+        if( ( ucFlagsReceived != ucExpect ) &&
+            !( ( pxSocket->u.xTCP.eTCPState == eSYN_RECEIVED ) &&
+               ( ucFlagsReceived == ( tcpTCP_FLAG_ACK | tcpTCP_FLAG_FIN ) ) ) )
         {
             /* eSYN_RECEIVED: flags 0010 expected, not 0002. */
             /* eSYN_RECEIVED: flags ACK  expected, not SYN. */
@@ -474,6 +580,35 @@
             /* This was the third step of connecting: SYN, SYN+ACK, ACK so now the
              * connection is established. */
             vTCPStateChange( pxSocket, eESTABLISHED );
+
+            if( ( ucTCPFlags & tcpTCP_FLAG_FIN ) != 0U )
+            {
+                /* A FIN was received in the same segment as the handshake ACK.
+                 * The FIN is processed as it would be in the eESTABLISHED state. */
+                BaseType_t xMayClose = pdFALSE;
+
+                /* The code above may have replaced the received flags with the
+                 * flags of the handshake ACK to be sent; restore them so that
+                 * prvTCPHandleFin() sees the FIN bit. */
+                pxTCPHeader->ucTCPFlags = ucTCPFlags;
+
+                xSendLength = prvHandleFinReceived( pxSocket,
+                                                    pxNetworkBuffer,
+                                                    ucTCPFlags,
+                                                    ulSequenceNumber,
+                                                    ulReceiveLength,
+                                                    &xMayClose );
+
+                if( xMayClose == pdFALSE )
+                {
+                    /* The FIN could not be accepted yet, acknowledge the segment. */
+                    pxTCPHeader->ucTCPFlags = tcpTCP_FLAG_ACK;
+
+                    uxIntermediateResult = uxIPHeaderSizeSocket( pxSocket ) + ( size_t ) ipSIZE_OF_TCP_HEADER + uxOptionsLength;
+                    xSendLength = ( BaseType_t ) uxIntermediateResult;
+                    pxTCPHeader->ucTCPOffset = ( uint8_t ) ( ( ipSIZE_OF_TCP_HEADER + uxOptionsLength ) << 2 );
+                }
+            }
         }
 
         return xSendLength;
@@ -510,8 +645,8 @@
         TCPWindow_t * pxTCPWindow = &pxSocket->u.xTCP.xTCPWindow;
         uint8_t ucTCPFlags = pxTCPHeader->ucTCPFlags;
         uint32_t ulSequenceNumber = FreeRTOS_ntohl( pxTCPHeader->ulSequenceNumber ), ulCount, ulIntermediateResult = 0;
-        BaseType_t xSendLength = 0, xMayClose = pdFALSE, bRxComplete, bTxDone;
-        int32_t lDistance, lSendResult;
+        BaseType_t xSendLength = 0, xMayClose = pdFALSE;
+        int32_t lSendResult;
         uint16_t usWindow;
         UBaseType_t uxIntermediateResult = 0;
 
@@ -579,68 +714,12 @@
 
             pxSocket->u.xTCP.xTCPWindow.ulOurSequenceNumber = pxTCPWindow->tx.ulCurrentSequenceNumber;
 
-            if( ( pxSocket->u.xTCP.bits.bFinAccepted != ipFALSE_BOOL ) || ( ( ucTCPFlags & ( uint8_t ) tcpTCP_FLAG_FIN ) != 0U ) )
-            {
-                /* Peer is requesting to stop, see if we're really finished. */
-                xMayClose = pdTRUE;
-                ulIntermediateResult = ulSequenceNumber + ulReceiveLength - pxTCPWindow->rx.ulCurrentSequenceNumber;
-                lDistance = ( int32_t ) ulIntermediateResult;
-
-                /* Checks are only necessary if we haven't sent a FIN yet. */
-                if( pxSocket->u.xTCP.bits.bFinSent == ipFALSE_BOOL )
-                {
-                    /* xTCPWindowTxDone returns true when all Tx queues are empty. */
-                    bRxComplete = xTCPWindowRxEmpty( pxTCPWindow );
-                    bTxDone = xTCPWindowTxDone( pxTCPWindow );
-
-                    if( ( bRxComplete == 0 ) || ( bTxDone == 0 ) )
-                    {
-                        /* Refusing FIN: Rx incomplete 1 optlen 4 tx done 1. */
-                        FreeRTOS_debug_printf( ( "Refusing FIN[%u,%u]: RxCompl %d tx done %d\n",
-                                                 pxSocket->usLocalPort,
-                                                 pxSocket->u.xTCP.usRemotePort,
-                                                 ( int ) bRxComplete,
-                                                 ( int ) bTxDone ) );
-                        xMayClose = pdFALSE;
-
-                        /* This action is necessary to ensure proper handling of any subsequent packets that
-                         * may arrive after the refused FIN packet. Note that we only update it when the sequence
-                         * of FIN packet is correct. Otherwise, we wait for re-transmission. */
-                        if( lDistance <= 1 )
-                        {
-                            pxTCPWindow->rx.ulCurrentSequenceNumber = pxTCPWindow->rx.ulFINSequenceNumber + 1U;
-                        }
-                    }
-                    else if( lDistance > 1 )
-                    {
-                        FreeRTOS_debug_printf( ( "Refusing FIN: Rx not complete %d (cur %u high %u)\n",
-                                                 ( int ) lDistance,
-                                                 ( unsigned ) ( pxTCPWindow->rx.ulCurrentSequenceNumber - pxTCPWindow->rx.ulFirstSequenceNumber ),
-                                                 ( unsigned ) ( pxTCPWindow->rx.ulHighestSequenceNumber - pxTCPWindow->rx.ulFirstSequenceNumber ) ) );
-
-                        xMayClose = pdFALSE;
-                    }
-                    else
-                    {
-                        /* Empty else marker. */
-                    }
-                }
-
-                if( xTCPWindowLoggingLevel > 0 )
-                {
-                    FreeRTOS_debug_printf( ( "TCP: FIN received, mayClose = %d (Rx %u Len %d, Tx %u)\n",
-                                             ( int ) xMayClose,
-                                             ( unsigned ) ( ulSequenceNumber - pxSocket->u.xTCP.xTCPWindow.rx.ulFirstSequenceNumber ),
-                                             ( unsigned ) ulReceiveLength,
-                                             ( unsigned ) ( pxTCPWindow->tx.ulCurrentSequenceNumber - pxSocket->u.xTCP.xTCPWindow.tx.ulFirstSequenceNumber ) ) );
-                }
-
-                if( xMayClose != pdFALSE )
-                {
-                    pxSocket->u.xTCP.bits.bFinAccepted = ipTRUE_BOOL;
-                    xSendLength = prvTCPHandleFin( pxSocket, *ppxNetworkBuffer );
-                }
-            }
+            xSendLength = prvHandleFinReceived( pxSocket,
+                                                *ppxNetworkBuffer,
+                                                ucTCPFlags,
+                                                ulSequenceNumber,
+                                                ulReceiveLength,
+                                                &xMayClose );
 
             if( xMayClose == pdFALSE )
             {
