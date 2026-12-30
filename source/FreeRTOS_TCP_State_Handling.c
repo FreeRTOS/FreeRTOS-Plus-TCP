@@ -527,7 +527,11 @@
                 pxTCPWindow->tx.ulCurrentSequenceNumber++; /* because we send a TCP_SYN [ | TCP_ACK ]; */
                 pxTCPWindow->ulNextTxSequenceNumber++;
             }
-            else if( ulReceiveLength == 0U )
+            /* A zero-length ACK in eSYN_RECEIVED may synchronise the expected
+             * receive sequence number.  For a passive ACK+FIN the previous
+             * receive position is kept so that a FIN arriving ahead of missing
+             * data is detected as a sequence gap below. */
+            else if( ( ulReceiveLength == 0U ) && ( ( ucTCPFlags & tcpTCP_FLAG_FIN ) == 0U ) )
             {
                 pxTCPWindow->rx.ulCurrentSequenceNumber = ulSequenceNumber;
             }
@@ -592,12 +596,20 @@
                  * prvTCPHandleFin() sees the FIN bit. */
                 pxTCPHeader->ucTCPFlags = ucTCPFlags;
 
-                xSendLength = prvHandleFinReceived( pxSocket,
-                                                    pxNetworkBuffer,
-                                                    ucTCPFlags,
-                                                    ulSequenceNumber,
-                                                    ulReceiveLength,
-                                                    &xMayClose );
+                /* The FIN must start exactly at the expected receive position:
+                 * data missing before the FIN is a sequence gap and must not be
+                 * acknowledged.  prvHandleFinReceived() permits a distance of 1
+                 * for the eESTABLISHED state; that tolerance is not applied to
+                 * the handshake segment. */
+                if( ( ulSequenceNumber + ulReceiveLength ) == pxTCPWindow->rx.ulCurrentSequenceNumber )
+                {
+                    xSendLength = prvHandleFinReceived( pxSocket,
+                                                        pxNetworkBuffer,
+                                                        ucTCPFlags,
+                                                        ulSequenceNumber,
+                                                        ulReceiveLength,
+                                                        &xMayClose );
+                }
 
                 if( xMayClose == pdFALSE )
                 {

@@ -590,10 +590,13 @@ void test_prvHandleSynReceived_ExpACKFINStateSynreceivedZeroData( void )
 
     pxSocket->u.xTCP.eTCPState = eSYN_RECEIVED;
     pxTCPHeader->ucTCPFlags = tcpTCP_FLAG_ACK | tcpTCP_FLAG_FIN;
-    pxTCPHeader->ulSequenceNumber = 0;
-    pxTCPHeader->ulAckNr = 1;
+    pxTCPHeader->ulSequenceNumber = FreeRTOS_htonl( 1001 );
+    pxTCPHeader->ulAckNr = FreeRTOS_htonl( 1001 );
+    pxTCPWindow->ulOurSequenceNumber = 1000;
     pxTCPWindow->tx.ulFirstSequenceNumber = 1000;
     pxTCPWindow->tx.ulCurrentSequenceNumber = 1001;
+    pxTCPWindow->rx.ulCurrentSequenceNumber = 1001;
+    pxTCPWindow->rx.ulFINSequenceNumber = 1001;
 
     uxIPHeaderSizeSocket_IgnoreAndReturn( ipSIZE_OF_IPv4_HEADER );
     uxIPHeaderSizePacket_IgnoreAndReturn( ipSIZE_OF_IPv4_HEADER );
@@ -612,6 +615,7 @@ void test_prvHandleSynReceived_ExpACKFINStateSynreceivedZeroData( void )
     TEST_ASSERT_EQUAL( tcpTCP_FLAG_ACK | tcpTCP_FLAG_FIN, pxTCPHeader->ucTCPFlags );
     TEST_ASSERT_EQUAL( pdTRUE, pxSocket->u.xTCP.bits.bFinAccepted );
     TEST_ASSERT_EQUAL( pdTRUE, pxSocket->u.xTCP.bits.bFinSent );
+    TEST_ASSERT_EQUAL( 1002, pxTCPWindow->rx.ulCurrentSequenceNumber );
     TEST_ASSERT_EQUAL( 1001, pxTCPWindow->tx.ulFINSequenceNumber );
     TEST_ASSERT_EQUAL( 1001, pxTCPWindow->tx.ulCurrentSequenceNumber );
     TEST_ASSERT_EQUAL( 1001, pxTCPWindow->ulOurSequenceNumber );
@@ -640,7 +644,8 @@ void test_prvHandleSynReceived_ExpACKFINStateSynreceivedWithData( void )
     pxSocket->u.xTCP.bits.bFinLast = pdTRUE;
     pxTCPHeader->ucTCPFlags = tcpTCP_FLAG_ACK | tcpTCP_FLAG_FIN;
     pxTCPHeader->ulSequenceNumber = FreeRTOS_htonl( 2000 );
-    pxTCPHeader->ulAckNr = 501;
+    pxTCPHeader->ulAckNr = FreeRTOS_htonl( 501 );
+    pxTCPWindow->ulOurSequenceNumber = 500;
     pxTCPWindow->tx.ulFirstSequenceNumber = 500;
     pxTCPWindow->tx.ulCurrentSequenceNumber = 501;
     pxTCPWindow->rx.ulCurrentSequenceNumber = 2020;
@@ -693,10 +698,13 @@ void test_prvHandleSynReceived_ExpACKFINStateSynreceivedFinRefused( void )
     pxSocket->u.xTCP.bits.bFinSent = pdFALSE;
     pxTCPHeader->ucTCPFlags = tcpTCP_FLAG_ACK | tcpTCP_FLAG_FIN;
     pxTCPHeader->ulSequenceNumber = 0;
-    pxTCPHeader->ulAckNr = 1;
+    pxTCPHeader->ulAckNr = FreeRTOS_htonl( 501 );
+    pxTCPWindow->ulOurSequenceNumber = 500;
+    pxTCPWindow->tx.ulFirstSequenceNumber = 500;
+    pxTCPWindow->tx.ulCurrentSequenceNumber = 501;
     pxTCPWindow->rx.ulCurrentSequenceNumber = 0;
     pxTCPWindow->rx.ulHighestSequenceNumber = 0;
-    pxTCPWindow->rx.ulFINSequenceNumber = 5000;
+    pxTCPWindow->rx.ulFINSequenceNumber = 0;
 
     uxIPHeaderSizeSocket_IgnoreAndReturn( ipSIZE_OF_IPv4_HEADER );
     FreeRTOS_inet_ntop_ExpectAnyArgsAndReturn( ( void * ) 0x1234 );
@@ -713,7 +721,114 @@ void test_prvHandleSynReceived_ExpACKFINStateSynreceivedFinRefused( void )
     TEST_ASSERT_EQUAL( tcpTCP_FLAG_ACK, pxTCPHeader->ucTCPFlags );
     TEST_ASSERT_EQUAL( pdFALSE, pxSocket->u.xTCP.bits.bFinAccepted );
     TEST_ASSERT_EQUAL( pdFALSE, pxSocket->u.xTCP.bits.bFinSent );
-    TEST_ASSERT_EQUAL( 5001, pxTCPWindow->rx.ulCurrentSequenceNumber );
+    TEST_ASSERT_EQUAL( 1, pxTCPWindow->rx.ulCurrentSequenceNumber );
+}
+
+/**
+ * @brief Handle an empty ACK|FIN packet in eSYN_RECEIVED whose FIN is ahead
+ *        of the expected receive position (20 bytes missing): the connection
+ *        is established, the receive position is unchanged, a plain ACK is
+ *        returned for it and the FIN is neither accepted nor sent.
+ */
+void test_prvHandleSynReceived_ExpACKFINStateSynreceivedSequenceGap( void )
+{
+    BaseType_t xSendLength = 0;
+
+    pxSocket = &xSocket;
+    pxNetworkBuffer = &xNetworkBuffer;
+    pxNetworkBuffer->pucEthernetBuffer = ucEthernetBuffer;
+
+    /* Map the ethernet buffer onto the ProtocolHeader_t struct for easy access to the fields. */
+    ProtocolHeaders_t * pxProtocolHeaders = ( ( ProtocolHeaders_t * )
+                                              &( pxNetworkBuffer->pucEthernetBuffer[ ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv4_HEADER ] ) );
+    TCPHeader_t * pxTCPHeader = &( pxProtocolHeaders->xTCPHeader );
+    TCPWindow_t * pxTCPWindow = &pxSocket->u.xTCP.xTCPWindow;
+
+    pxSocket->u.xTCP.eTCPState = eSYN_RECEIVED;
+    pxSocket->u.xTCP.bits.bFinRecv = pdTRUE;
+    pxSocket->u.xTCP.bits.bFinLast = pdTRUE;
+    pxSocket->u.xTCP.bits.bFinAccepted = pdFALSE;
+    pxSocket->u.xTCP.bits.bFinSent = pdFALSE;
+    pxTCPHeader->ucTCPFlags = tcpTCP_FLAG_ACK | tcpTCP_FLAG_FIN;
+    pxTCPHeader->ulSequenceNumber = FreeRTOS_htonl( 1020 );
+    pxTCPHeader->ulAckNr = FreeRTOS_htonl( 501 );
+    pxTCPWindow->ulOurSequenceNumber = 500;
+    pxTCPWindow->tx.ulFirstSequenceNumber = 500;
+    pxTCPWindow->tx.ulCurrentSequenceNumber = 501;
+    pxTCPWindow->rx.ulCurrentSequenceNumber = 1000;
+    pxTCPWindow->rx.ulHighestSequenceNumber = 1000;
+    pxTCPWindow->rx.ulFINSequenceNumber = 1020;
+
+    uxIPHeaderSizeSocket_IgnoreAndReturn( ipSIZE_OF_IPv4_HEADER );
+    FreeRTOS_inet_ntop_ExpectAnyArgsAndReturn( ( void * ) 0x1234 );
+    vTCPStateChange_Expect( pxSocket, eESTABLISHED );
+
+    xSendLength = prvHandleSynReceived( pxSocket,
+                                        ( const NetworkBufferDescriptor_t * ) pxNetworkBuffer,
+                                        0,
+                                        0 );
+
+    TEST_ASSERT_EQUAL( 40, xSendLength );
+    TEST_ASSERT_EQUAL( tcpTCP_FLAG_ACK, pxTCPHeader->ucTCPFlags );
+    TEST_ASSERT_EQUAL( 1000, pxTCPWindow->rx.ulCurrentSequenceNumber );
+    TEST_ASSERT_EQUAL( 1020, pxTCPWindow->rx.ulFINSequenceNumber );
+    TEST_ASSERT_EQUAL( pdFALSE, pxSocket->u.xTCP.bits.bFinAccepted );
+    TEST_ASSERT_EQUAL( pdFALSE, pxSocket->u.xTCP.bits.bFinSent );
+    TEST_ASSERT_EQUAL( 0, pxTCPWindow->tx.ulFINSequenceNumber );
+}
+
+/**
+ * @brief Handle an empty ACK|FIN packet in eSYN_RECEIVED whose FIN is one byte
+ *        ahead of the expected receive position: the inherited distance check
+ *        permits a distance of 1, but the handshake FIN must start exactly at
+ *        the receive position.  Expect ESTABLISHED, a plain ACK for the
+ *        unchanged receive position and no accepted or sent FIN.
+ */
+void test_prvHandleSynReceived_ExpACKFINStateSynreceivedOneByteGap( void )
+{
+    BaseType_t xSendLength = 0;
+
+    pxSocket = &xSocket;
+    pxNetworkBuffer = &xNetworkBuffer;
+    pxNetworkBuffer->pucEthernetBuffer = ucEthernetBuffer;
+
+    /* Map the ethernet buffer onto the ProtocolHeader_t struct for easy access to the fields. */
+    ProtocolHeaders_t * pxProtocolHeaders = ( ( ProtocolHeaders_t * )
+                                              &( pxNetworkBuffer->pucEthernetBuffer[ ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv4_HEADER ] ) );
+    TCPHeader_t * pxTCPHeader = &( pxProtocolHeaders->xTCPHeader );
+    TCPWindow_t * pxTCPWindow = &pxSocket->u.xTCP.xTCPWindow;
+
+    pxSocket->u.xTCP.eTCPState = eSYN_RECEIVED;
+    pxSocket->u.xTCP.bits.bFinRecv = pdTRUE;
+    pxSocket->u.xTCP.bits.bFinLast = pdTRUE;
+    pxSocket->u.xTCP.bits.bFinAccepted = pdFALSE;
+    pxSocket->u.xTCP.bits.bFinSent = pdFALSE;
+    pxTCPHeader->ucTCPFlags = tcpTCP_FLAG_ACK | tcpTCP_FLAG_FIN;
+    pxTCPHeader->ulSequenceNumber = FreeRTOS_htonl( 1001 );
+    pxTCPHeader->ulAckNr = FreeRTOS_htonl( 501 );
+    pxTCPWindow->ulOurSequenceNumber = 500;
+    pxTCPWindow->tx.ulFirstSequenceNumber = 500;
+    pxTCPWindow->tx.ulCurrentSequenceNumber = 501;
+    pxTCPWindow->rx.ulCurrentSequenceNumber = 1000;
+    pxTCPWindow->rx.ulHighestSequenceNumber = 1000;
+    pxTCPWindow->rx.ulFINSequenceNumber = 1001;
+
+    uxIPHeaderSizeSocket_IgnoreAndReturn( ipSIZE_OF_IPv4_HEADER );
+    FreeRTOS_inet_ntop_ExpectAnyArgsAndReturn( ( void * ) 0x1234 );
+    vTCPStateChange_Expect( pxSocket, eESTABLISHED );
+
+    xSendLength = prvHandleSynReceived( pxSocket,
+                                        ( const NetworkBufferDescriptor_t * ) pxNetworkBuffer,
+                                        0,
+                                        0 );
+
+    TEST_ASSERT_EQUAL( 40, xSendLength );
+    TEST_ASSERT_EQUAL( tcpTCP_FLAG_ACK, pxTCPHeader->ucTCPFlags );
+    TEST_ASSERT_EQUAL( 1000, pxTCPWindow->rx.ulCurrentSequenceNumber );
+    TEST_ASSERT_EQUAL( 1001, pxTCPWindow->rx.ulFINSequenceNumber );
+    TEST_ASSERT_EQUAL( pdFALSE, pxSocket->u.xTCP.bits.bFinAccepted );
+    TEST_ASSERT_EQUAL( pdFALSE, pxSocket->u.xTCP.bits.bFinSent );
+    TEST_ASSERT_EQUAL( 0, pxTCPWindow->tx.ulFINSequenceNumber );
 }
 
 /**
@@ -734,8 +849,9 @@ void test_prvHandleSynReceived_SYNACKFINStateConnectSyn( void )
     TCPHeader_t * pxTCPHeader = &( pxProtocolHeaders->xTCPHeader );
 
     pxSocket->u.xTCP.eTCPState = eCONNECT_SYN;
+    pxSocket->u.xTCP.xTCPWindow.ulOurSequenceNumber = 500;
     pxTCPHeader->ucTCPFlags = tcpTCP_FLAG_SYN | tcpTCP_FLAG_ACK | tcpTCP_FLAG_FIN;
-    pxTCPHeader->ulAckNr = 1;
+    pxTCPHeader->ulAckNr = FreeRTOS_htonl( 501 );
     pxTCPHeader->ulSequenceNumber = 0;
 
     uxIPHeaderSizeSocket_IgnoreAndReturn( ipSIZE_OF_IPv4_HEADER );
@@ -1612,8 +1728,9 @@ void test_prvTCPHandleState_SynReceivedACKFIN( void )
     pxSocket->u.xTCP.bits.bFinRecv = pdFALSE;
     pxSocket->u.xTCP.bits.bFinAcked = pdFALSE;
     pxSocket->u.xTCP.bits.bWinChange = pdFALSE;
-    pxTCPHeader->ulSequenceNumber = FreeRTOS_htonl( 1000 );
+    pxTCPHeader->ulSequenceNumber = FreeRTOS_htonl( 1001 );
     pxTCPHeader->ulAckNr = FreeRTOS_htonl( 501 );
+    pxTCPWindow->ulOurSequenceNumber = 500;
     pxTCPWindow->tx.ulFirstSequenceNumber = 500;
     pxTCPWindow->tx.ulCurrentSequenceNumber = 501;
     pxTCPWindow->rx.ulCurrentSequenceNumber = 1001;
@@ -1635,13 +1752,73 @@ void test_prvTCPHandleState_SynReceivedACKFIN( void )
 
     TEST_ASSERT_EQUAL( 40, xSendLength );
     TEST_ASSERT_EQUAL( tcpTCP_FLAG_ACK | tcpTCP_FLAG_FIN, pxTCPHeader->ucTCPFlags );
-    TEST_ASSERT_EQUAL( 1000, pxTCPWindow->rx.ulFINSequenceNumber );
-    TEST_ASSERT_EQUAL( 1001, pxTCPWindow->rx.ulCurrentSequenceNumber );
+    TEST_ASSERT_EQUAL( 1001, pxTCPWindow->rx.ulFINSequenceNumber );
+    TEST_ASSERT_EQUAL( 1002, pxTCPWindow->rx.ulCurrentSequenceNumber );
     TEST_ASSERT_EQUAL( pdTRUE, pxSocket->u.xTCP.bits.bFinRecv );
     TEST_ASSERT_EQUAL( pdTRUE, pxSocket->u.xTCP.bits.bFinLast );
     TEST_ASSERT_EQUAL( pdTRUE, pxSocket->u.xTCP.bits.bFinAccepted );
     TEST_ASSERT_EQUAL( pdTRUE, pxSocket->u.xTCP.bits.bFinSent );
     TEST_ASSERT_EQUAL( 501, pxTCPWindow->tx.ulFINSequenceNumber );
+}
+
+/**
+ * @brief Get a zero-payload ACK|FIN packet in eSYN_RECEIVED whose FIN is ahead
+ *        of the expected receive position (sequence gap).  The socket moves to
+ *        eESTABLISHED and a plain ACK is sent for the unchanged receive
+ *        position; the FIN is neither accepted nor sent.
+ */
+void test_prvTCPHandleState_SynReceivedACKFINSequenceGap( void )
+{
+    BaseType_t xSendLength = 0;
+
+    pxSocket = &xSocket;
+
+    pxNetworkBuffer = &xNetworkBuffer;
+    pxNetworkBuffer->pucEthernetBuffer = ucEthernetBuffer;
+
+    /* Map the buffer onto the ProtocolHeader_t struct for easy access to the fields. */
+    ProtocolHeaders_t * pxProtocolHeaders = ( ( ProtocolHeaders_t * )
+                                              &( pxNetworkBuffer->pucEthernetBuffer[ ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv4_HEADER ] ) );
+    TCPHeader_t * pxTCPHeader = &pxProtocolHeaders->xTCPHeader;
+    TCPWindow_t * pxTCPWindow = &pxSocket->u.xTCP.xTCPWindow;
+
+    pxSocket->u.xTCP.eTCPState = eSYN_RECEIVED;
+    pxTCPHeader->ucTCPFlags = tcpTCP_FLAG_ACK | tcpTCP_FLAG_FIN;
+    pxSocket->u.xTCP.txStream = NULL;
+    pxSocket->u.xTCP.bits.bFinSent = pdFALSE;
+    pxSocket->u.xTCP.bits.bFinAccepted = pdFALSE;
+    pxSocket->u.xTCP.bits.bFinRecv = pdFALSE;
+    pxSocket->u.xTCP.bits.bFinAcked = pdFALSE;
+    pxSocket->u.xTCP.bits.bWinChange = pdFALSE;
+    pxTCPHeader->ulSequenceNumber = FreeRTOS_htonl( 1020 );
+    pxTCPHeader->ulAckNr = FreeRTOS_htonl( 501 );
+    pxTCPWindow->ulOurSequenceNumber = 500;
+    pxTCPWindow->tx.ulFirstSequenceNumber = 500;
+    pxTCPWindow->tx.ulCurrentSequenceNumber = 501;
+    pxTCPWindow->rx.ulCurrentSequenceNumber = 1000;
+    pxTCPWindow->rx.ulHighestSequenceNumber = 1000;
+
+    uxIPHeaderSizePacket_IgnoreAndReturn( ipSIZE_OF_IPv4_HEADER );
+    uxIPHeaderSizeSocket_IgnoreAndReturn( ipSIZE_OF_IPv4_HEADER );
+    prvCheckRxData_ExpectAnyArgsAndReturn( 0 );
+    prvStoreRxData_ExpectAnyArgsAndReturn( 0 );
+    prvSetOptions_ExpectAnyArgsAndReturn( 0 );
+    FreeRTOS_inet_ntop_ExpectAnyArgsAndReturn( "" );
+    vTCPStateChange_Expect( pxSocket, eESTABLISHED );
+    prvSendData_ExpectAnyArgsAndReturn( 40 );
+
+    xSendLength = prvTCPHandleState( pxSocket, &pxNetworkBuffer );
+
+    TEST_ASSERT_EQUAL( 40, xSendLength );
+    TEST_ASSERT_EQUAL( tcpTCP_FLAG_ACK, pxTCPHeader->ucTCPFlags );
+    TEST_ASSERT_EQUAL( 1000, pxTCPWindow->rx.ulCurrentSequenceNumber );
+    TEST_ASSERT_EQUAL( 1020, pxTCPWindow->rx.ulHighestSequenceNumber );
+    TEST_ASSERT_EQUAL( 1020, pxTCPWindow->rx.ulFINSequenceNumber );
+    TEST_ASSERT_EQUAL( pdTRUE, pxSocket->u.xTCP.bits.bFinRecv );
+    TEST_ASSERT_EQUAL( pdTRUE, pxSocket->u.xTCP.bits.bFinLast );
+    TEST_ASSERT_EQUAL( pdFALSE, pxSocket->u.xTCP.bits.bFinAccepted );
+    TEST_ASSERT_EQUAL( pdFALSE, pxSocket->u.xTCP.bits.bFinSent );
+    TEST_ASSERT_EQUAL( 0, pxTCPWindow->tx.ulFINSequenceNumber );
 }
 
 /**
