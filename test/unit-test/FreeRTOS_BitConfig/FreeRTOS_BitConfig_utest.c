@@ -172,6 +172,77 @@ void test_xBitConfig_read_uc_OutOfBoundRead( void )
 }
 
 /**
+ * @brief This function verifies that xBitConfig_read_uc rejects an uxSize
+ *        value whose addition with uxIndex would overflow size_t.
+ */
+void test_xBitConfig_read_uc_SizeAdditionOverflow( void )
+{
+    BitConfig_t xConfig;
+    uint8_t ucContents[ SIZE_OF_BINARY_STREAM ];
+    uint8_t ucData[ SIZE_OF_BINARY_STREAM ];
+    BaseType_t xResult = pdFALSE;
+
+    memset( &xConfig, 0, sizeof( BitConfig_t ) );
+    memset( ucContents, 0xAA, sizeof( ucContents ) );
+    memset( ucData, 0xBB, sizeof( ucData ) );
+
+    xConfig.xHasError = pdFALSE;
+    xConfig.uxIndex = 5U;
+    xConfig.uxSize = sizeof( ucContents );
+    xConfig.ucContents = ucContents;
+
+    /* (5 + (SIZE_MAX - 2)) wraps to 2 <= 10 if checked via addition. */
+    xResult = xBitConfig_read_uc( &xConfig, ucData, SIZE_MAX - 2U );
+
+    TEST_ASSERT_EQUAL( pdFALSE, xResult );
+    TEST_ASSERT_EQUAL( pdTRUE, xConfig.xHasError );
+    TEST_ASSERT_EQUAL( 5U, xConfig.uxIndex );
+    TEST_ASSERT_EACH_EQUAL_UINT8( 0xBB, ucData, sizeof( ucData ) );
+}
+
+/**
+ * @brief This function verifies that xBitConfig_read_uc rejects an uxSize
+ *        addition overflow even when pucData is NULL (skip mode).
+ */
+void test_xBitConfig_read_uc_NullDataSizeAdditionOverflow( void )
+{
+    BitConfig_t xConfig;
+    BaseType_t xResult = pdFALSE;
+
+    memset( &xConfig, 0, sizeof( BitConfig_t ) );
+    xConfig.xHasError = pdFALSE;
+    xConfig.uxIndex = 5U;
+    xConfig.uxSize = SIZE_OF_BINARY_STREAM;
+
+    xResult = xBitConfig_read_uc( &xConfig, NULL, SIZE_MAX - 2U );
+
+    TEST_ASSERT_EQUAL( pdFALSE, xResult );
+    TEST_ASSERT_EQUAL( pdTRUE, xConfig.xHasError );
+    TEST_ASSERT_EQUAL( 5U, xConfig.uxIndex );
+}
+
+/**
+ * @brief This function verifies that xBitConfig_read_uc rejects a read
+ *        when uxIndex already exceeds uxSize.
+ */
+void test_xBitConfig_read_uc_IndexExceedsSize( void )
+{
+    BitConfig_t xConfig;
+    BaseType_t xResult = pdFALSE;
+
+    memset( &xConfig, 0, sizeof( BitConfig_t ) );
+    xConfig.xHasError = pdFALSE;
+    xConfig.uxIndex = SIZE_OF_BINARY_STREAM + 1U;
+    xConfig.uxSize = SIZE_OF_BINARY_STREAM;
+
+    xResult = xBitConfig_read_uc( &xConfig, NULL, 1U );
+
+    TEST_ASSERT_EQUAL( pdFALSE, xResult );
+    TEST_ASSERT_EQUAL( pdTRUE, xConfig.xHasError );
+    TEST_ASSERT_EQUAL( SIZE_OF_BINARY_STREAM + 1U, xConfig.uxIndex );
+}
+
+/**
  * @brief This functions verifies failure of
  *        reading from a bit-config struct with
  *        pucData as NULL.
@@ -548,6 +619,58 @@ void test_vBitConfig_write_uc_SizeExceedsRemaining( void )
 
     TEST_ASSERT_EQUAL( pdTRUE, xConfig.xHasError );
     TEST_ASSERT_EQUAL( 7, xConfig.uxIndex );
+}
+
+/**
+ * @brief This function verifies that vBitConfig_write_uc rejects an uxSize
+ *        value whose addition with uxIndex would overflow size_t.
+ */
+void test_vBitConfig_write_uc_SizeAdditionOverflow( void )
+{
+    BitConfig_t xConfig;
+    uint8_t ucContents[ SIZE_OF_BINARY_STREAM ];
+    uint8_t ucData[ SIZE_OF_BINARY_STREAM ];
+
+    memset( &xConfig, 0, sizeof( BitConfig_t ) );
+    memset( ucContents, 0xAA, sizeof( ucContents ) );
+    memset( ucData, 0xBB, sizeof( ucData ) );
+
+    xConfig.xHasError = pdFALSE;
+    xConfig.uxIndex = 5U;
+    xConfig.uxSize = sizeof( ucContents );
+    xConfig.ucContents = ucContents;
+
+    /* (5 + (SIZE_MAX - 2)) wraps to 2 <= 10 if checked via addition. */
+    vBitConfig_write_uc( &xConfig, ucData, SIZE_MAX - 2U );
+
+    TEST_ASSERT_EQUAL( pdTRUE, xConfig.xHasError );
+    TEST_ASSERT_EQUAL( 5U, xConfig.uxIndex );
+    TEST_ASSERT_EACH_EQUAL_UINT8( 0xAA, ucContents, sizeof( ucContents ) );
+}
+
+/**
+ * @brief This function verifies that vBitConfig_write_uc rejects a write
+ *        when uxIndex already exceeds uxSize.
+ */
+void test_vBitConfig_write_uc_IndexExceedsSize( void )
+{
+    BitConfig_t xConfig;
+    uint8_t ucContents[ SIZE_OF_BINARY_STREAM ];
+    uint8_t ucData[ 1 ] = { 0xBB };
+
+    memset( &xConfig, 0, sizeof( BitConfig_t ) );
+    memset( ucContents, 0xAA, sizeof( ucContents ) );
+
+    xConfig.xHasError = pdFALSE;
+    xConfig.uxIndex = SIZE_OF_BINARY_STREAM + 1U;
+    xConfig.uxSize = sizeof( ucContents );
+    xConfig.ucContents = ucContents;
+
+    vBitConfig_write_uc( &xConfig, ucData, sizeof( ucData ) );
+
+    TEST_ASSERT_EQUAL( pdTRUE, xConfig.xHasError );
+    TEST_ASSERT_EQUAL( SIZE_OF_BINARY_STREAM + 1U, xConfig.uxIndex );
+    TEST_ASSERT_EACH_EQUAL_UINT8( 0xAA, ucContents, sizeof( ucContents ) );
 }
 
 /**
