@@ -918,6 +918,7 @@ INPUT                  = ./ \
                         ./source/FreeRTOS_DNS_Callback.c \
                         ./source/FreeRTOS_DNS_Networking.c \
                         ./source/FreeRTOS_DNS_Parser.c \
+                        ./source/FreeRTOS_DNS_Records.c \
                         ./source/FreeRTOS_ICMP.c \
                         ./source/FreeRTOS_IP.c \
                         ./source/FreeRTOS_IP_Timers.c \
