@@ -1743,38 +1743,20 @@ int32_t FreeRTOS_add_int32( int32_t a,
 int32_t FreeRTOS_multiply_int32( int32_t a,
                                  int32_t b )
 {
+    const int64_t llProduct = ( int64_t ) a * ( int64_t ) b;
     int32_t ret;
 
-    /* Check for overflow/underflow */
-    if( a > 0 )
+    if( llProduct > ipINT32_MAX_VALUE )
     {
-        if( ( b > 0 ) && ( a > ( ipINT32_MAX_VALUE / b ) ) )
-        {
-            ret = ipINT32_MAX_VALUE; /* Positive overflow */
-        }
-        else if( ( b < 0 ) && ( b < ( ipINT32_MIN_VALUE / a ) ) )
-        {
-            ret = ipINT32_MIN_VALUE; /* Negative underflow */
-        }
-        else
-        {
-            ret = a * b;
-        }
+        ret = ipINT32_MAX_VALUE;
+    }
+    else if( llProduct < ipINT32_MIN_VALUE )
+    {
+        ret = ipINT32_MIN_VALUE;
     }
     else
     {
-        if( ( b > 0 ) && ( a < ( ipINT32_MIN_VALUE / b ) ) )
-        {
-            ret = ipINT32_MIN_VALUE; /* Negative underflow */
-        }
-        else if( ( b < 0 ) && ( a < ( ipINT32_MAX_VALUE / b ) ) )
-        {
-            ret = ipINT32_MAX_VALUE; /* Positive overflow */
-        }
-        else
-        {
-            ret = a * b;
-        }
+        ret = ( int32_t ) llProduct;
     }
 
     return ret;
