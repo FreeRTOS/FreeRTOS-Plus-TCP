@@ -437,10 +437,21 @@
             #if ( ipconfigUSE_TCP_WIN == 1 )
                 {
                     char pcBuffer[ 40 ]; /* Space to print an IP-address. */
-                    ( void ) FreeRTOS_inet_ntop( ( pxSocket->bits.bIsIPv6 != ipFALSE_BOOL ) ? FREERTOS_AF_INET6 : FREERTOS_AF_INET,
-                                                 ( void * ) pxSocket->u.xTCP.xRemoteIP.xIP_IPv6.ucBytes,
-                                                 pcBuffer,
-                                                 sizeof( pcBuffer ) );
+
+                    if( pxSocket->bits.bIsIPv6 != ipFALSE_BOOL )
+                    {
+                        ( void ) FreeRTOS_inet_ntop( FREERTOS_AF_INET6,
+                                                     pxSocket->u.xTCP.xRemoteIP.xIP_IPv6.ucBytes,
+                                                     pcBuffer,
+                                                     sizeof( pcBuffer ) );
+                    }
+                    else
+                    {
+                        uint32_t ulIPAddress = FreeRTOS_htonl( pxSocket->u.xTCP.xRemoteIP.ulIP_IPv4 );
+
+                        ( void ) FreeRTOS_inet_ntop( FREERTOS_AF_INET, &ulIPAddress, pcBuffer, sizeof( pcBuffer ) );
+                    }
+
                     FreeRTOS_debug_printf( ( "TCP: %s %u => %s port %u set ESTAB (scaling %u)\n",
                                              ( pxSocket->u.xTCP.eTCPState == ( uint8_t ) eCONNECT_SYN ) ? "active" : "passive",
                                              pxSocket->usLocalPort,

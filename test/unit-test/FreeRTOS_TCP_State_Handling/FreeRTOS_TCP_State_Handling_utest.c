@@ -380,6 +380,7 @@ void test_prvTCPHandleFin_FIN_FINRecvFINSentFINACKFINLast( void )
 void test_prvHandleSynReceived_ExpSYNStateConnectSyn( void )
 {
     BaseType_t xSendLength = 0;
+    const uint8_t ucExpectedAddress[ ipSIZE_OF_IPv4_ADDRESS ] = { 192U, 0U, 2U, 10U };
 
     pxSocket = &xSocket;
     pxNetworkBuffer = &xNetworkBuffer;
@@ -392,12 +393,15 @@ void test_prvHandleSynReceived_ExpSYNStateConnectSyn( void )
     TCPWindow_t * pxTCPWindow = &pxSocket->u.xTCP.xTCPWindow;
 
     pxSocket->u.xTCP.eTCPState = eCONNECT_SYN;
+    pxSocket->u.xTCP.xRemoteIP.ulIP_IPv4 = 0xC000020AU; /* 192.0.2.10 in host byte order. */
     pxTCPHeader->ucTCPFlags = tcpTCP_FLAG_SYN | tcpTCP_FLAG_ACK;
     pxTCPHeader->ulSequenceNumber = 0;
 
     uxIPHeaderSizeSocket_IgnoreAndReturn( ipSIZE_OF_IPv4_HEADER );
     vTCPWindowInit_ExpectAnyArgs();
-    FreeRTOS_inet_ntop_ExpectAnyArgsAndReturn( ( void * ) 0x1234 );
+    FreeRTOS_inet_ntop_ExpectWithArrayAndReturn( FREERTOS_AF_INET, ucExpectedAddress, sizeof( ucExpectedAddress ), NULL, 0, NULL );
+    FreeRTOS_inet_ntop_IgnoreArg_pcDestination();
+    FreeRTOS_inet_ntop_IgnoreArg_uxSize();
     vTCPStateChange_ExpectAnyArgs();
 
     xSendLength = prvHandleSynReceived( pxSocket,
