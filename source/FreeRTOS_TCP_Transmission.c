@@ -881,6 +881,7 @@
         NetworkBufferDescriptor_t * pxNewBuffer;
         int32_t lStreamPos;
         UBaseType_t uxIntermediateResult = 0;
+        const size_t uxIPHeaderSize = uxIPHeaderSizeSocket( pxSocket );
 
         if( ( *ppxNetworkBuffer ) != NULL )
         {
@@ -898,7 +899,7 @@
         /* MISRA Ref 11.3.1 [Misaligned access] */
         /* More details at: https://github.com/FreeRTOS/FreeRTOS-Plus-TCP/blob/main/MISRA.md#rule-113 */
         /* coverity[misra_c_2012_rule_11_3_violation] */
-        pxProtocolHeaders = ( ( ProtocolHeaders_t * ) &( pucEthernetBuffer[ ipSIZE_OF_ETH_HEADER + uxIPHeaderSizeSocket( pxSocket ) ] ) );
+        pxProtocolHeaders = ( ( ProtocolHeaders_t * ) &( pucEthernetBuffer[ ipSIZE_OF_ETH_HEADER + uxIPHeaderSize ] ) );
         pxTCPWindow = &( pxSocket->u.xTCP.xTCPWindow );
         lDataLen = 0;
         lStreamPos = 0;
@@ -932,9 +933,9 @@
                     /* MISRA Ref 11.3.1 [Misaligned access] */
 /* More details at: https://github.com/FreeRTOS/FreeRTOS-Plus-TCP/blob/main/MISRA.md#rule-113 */
                     /* coverity[misra_c_2012_rule_11_3_violation] */
-                    pxProtocolHeaders = ( ( ProtocolHeaders_t * ) &( pucEthernetBuffer[ ipSIZE_OF_ETH_HEADER + uxIPHeaderSizeSocket( pxSocket ) ] ) );
+                    pxProtocolHeaders = ( ( ProtocolHeaders_t * ) &( pucEthernetBuffer[ ipSIZE_OF_ETH_HEADER + uxIPHeaderSize ] ) );
 
-                    pucSendData = &( pucEthernetBuffer[ ipSIZE_OF_ETH_HEADER + uxIPHeaderSizeSocket( pxSocket ) + ipSIZE_OF_TCP_HEADER + uxOptionsLength ] );
+                    pucSendData = &( pucEthernetBuffer[ ipSIZE_OF_ETH_HEADER + uxIPHeaderSize + ipSIZE_OF_TCP_HEADER + uxOptionsLength ] );
 
                     /* Translate the position in txStream to an offset from the tail
                      * marker. */
@@ -1069,7 +1070,7 @@
                     pxProtocolHeaders->xTCPHeader.ucTCPFlags |= ( uint8_t ) tcpTCP_FLAG_PSH;
                 }
 
-                uxIntermediateResult = uxIPHeaderSizeSocket( pxSocket ) + ipSIZE_OF_TCP_HEADER + uxOptionsLength;
+                uxIntermediateResult = uxIPHeaderSize + ipSIZE_OF_TCP_HEADER + uxOptionsLength;
                 lDataLen += ( int32_t ) uxIntermediateResult;
             }
         }
