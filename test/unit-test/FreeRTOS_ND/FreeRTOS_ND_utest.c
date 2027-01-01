@@ -2191,26 +2191,23 @@ void test_prvProcessICMPMessage_IPv6_ipICMP_PING_REQUEST_IPv6_CorrectSize( void 
 void test_prvProcessICMPMessage_IPv6_ipICMP_PING_REPLY_IPv6_eInvalidData( void )
 {
     NetworkBufferDescriptor_t xNetworkBuffer, * pxNetworkBuffer = &xNetworkBuffer;
-    ICMPPacket_IPv6_t xICMPPacket;
+    ICMPPacket_IPv6_t xICMPPacket = { 0 };
     ICMPHeader_IPv6_t * pxICMPHeader_IPv6 = ( ( ICMPHeader_IPv6_t * ) &( xICMPPacket.xICMPHeaderIPv6 ) );
     ICMPEcho_IPv6_t * pxICMPEchoHeader = ( ( ICMPEcho_IPv6_t * ) pxICMPHeader_IPv6 );
     NetworkEndPoint_t xEndPoint;
     eFrameProcessingResult_t eReturn;
-    size_t uxICMPSize, uxNeededSize;
-    uint16_t usICMPSize;
+    const uint16_t usPayloadLength = sizeof( ICMPEcho_IPv6_t ) + 1U;
 
     xEndPoint.bits.bIPv6 = pdTRUE_UNSIGNED;
     xICMPPacket.xICMPHeaderIPv6.ucTypeOfMessage = ipICMP_PING_REPLY_IPv6;
-    xICMPPacket.xIPHeader.usPayloadLength = 100;
-    usICMPSize = FreeRTOS_ntohs( xICMPPacket.xIPHeader.usPayloadLength );
-    uxICMPSize = ( size_t ) usICMPSize;
-    uxNeededSize = ( size_t ) ( ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv6_HEADER + uxICMPSize );
-    /* Assign less size than expected */
-    pxNetworkBuffer->xDataLength = ( size_t ) ( ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv6_HEADER + uxICMPSize );
+    /* The zero-filled payload differs from ipECHO_DATA_FILL_BYTE. */
+    xICMPPacket.xIPHeader.usPayloadLength = FreeRTOS_htons( usPayloadLength );
+    pxNetworkBuffer->xDataLength = ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv6_HEADER + usPayloadLength;
     pxNetworkBuffer->pxEndPoint = &xEndPoint;
     pxNetworkBuffer->pucEthernetBuffer = ( uint8_t * ) &xICMPPacket;
 
-    vApplicationPingReplyHook_Expect( eInvalidData, pxICMPEchoHeader->usIdentifier );
+    pxICMPEchoHeader->usIdentifier = FreeRTOS_htons( 0x1234U );
+    vApplicationPingReplyHook_Expect( eInvalidData, 0x1234U );
 
     eReturn = prvProcessICMPMessage_IPv6( pxNetworkBuffer );
 
@@ -2330,7 +2327,8 @@ void test_prvProcessICMPMessage_IPv6_ipICMP_PING_REPLY_IPv6_eSuccess( void )
 
     ( void ) memset( pucByte, ipECHO_DATA_FILL_BYTE, uxDataLength );
 
-    vApplicationPingReplyHook_Expect( eSuccess, pxICMPEchoHeader->usIdentifier );
+    pxICMPEchoHeader->usIdentifier = FreeRTOS_htons( 0x1234U );
+    vApplicationPingReplyHook_Expect( eSuccess, 0x1234U );
 
     eReturn = prvProcessICMPMessage_IPv6( pxNetworkBuffer );
 
