@@ -616,6 +616,25 @@ void test_prvTCPNextTimeout_Established_State_Active_Timeout_Not_Set_Has_Data_Wi
 }
 
 /**
+ * @brief A retransmission delay of 65536 ticks must not wrap to zero
+ *        and disable the socket timer.
+ */
+void test_prvTCPNextTimeout_RetransmissionDelayExceedsUint16( void )
+{
+    TickType_t xDelayMs = pdTICKS_TO_MS( 65536U );
+
+    pxSocket = &xSocket;
+    pxSocket->u.xTCP.eTCPState = eESTABLISHED;
+    pxSocket->u.xTCP.usTimeout = 0U;
+
+    xTCPWindowTxHasData_ExpectAnyArgsAndReturn( pdTRUE );
+    xTCPWindowTxHasData_ReturnThruPtr_pulDelay( &xDelayMs );
+
+    TEST_ASSERT_EQUAL( UINT16_MAX, prvTCPNextTimeout( pxSocket ) );
+    TEST_ASSERT_EQUAL( UINT16_MAX, pxSocket->u.xTCP.usTimeout );
+}
+
+/**
  * @brief Test to validate Calculate after how much
  *        time this socket needs to be checked again
  *        when tcp state is eESTABLISHED valid with TX data
