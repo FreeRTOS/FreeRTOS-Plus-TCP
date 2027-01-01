@@ -1503,6 +1503,10 @@ void test_xTCPWindowTxHasData_no_space( void )
     uint32_t ulWindowSize = 34;
     TickType_t ulDelay = 33;
 
+    mockSegment.lDataLength = 1;
+    xWindow.tx.ulHighestSequenceNumber = ulWindowSize + 1U;
+    xWindow.xSize.ulTxWindowLength = 100U;
+
     listLIST_IS_EMPTY_ExpectAnyArgsAndReturn( pdTRUE );
     /* -> xTCPWindowPeekHead */
     listLIST_IS_EMPTY_ExpectAnyArgsAndReturn( pdTRUE );
@@ -1510,16 +1514,13 @@ void test_xTCPWindowTxHasData_no_space( void )
     listLIST_IS_EMPTY_ExpectAnyArgsAndReturn( pdFALSE );
     listGET_HEAD_ENTRY_ExpectAnyArgsAndReturn( &mockListItem );
     listGET_LIST_ITEM_OWNER_ExpectAnyArgsAndReturn( &mockSegment );
-    /* -> prvTCPWindowTxHasSpace */
-    /* --> xTCPWindowPeekHead */
-    listLIST_IS_EMPTY_ExpectAnyArgsAndReturn( pdTRUE );
 
     xReturn = xTCPWindowTxHasData( &xWindow, ulWindowSize, &ulDelay );
 
     TEST_ASSERT_FALSE( xReturn );
 }
 
-void test_xTCPWindowTxHasData_no_space_size_lt_datalength( void )
+void test_xTCPWindowTxHasData_exact_fit( void )
 {
     BaseType_t xReturn;
 
@@ -1529,6 +1530,10 @@ void test_xTCPWindowTxHasData_no_space_size_lt_datalength( void )
     uint32_t ulWindowSize = 34;
     TickType_t ulDelay = 33;
 
+    mockSegment.lDataLength = 31;
+    xWindow.tx.ulHighestSequenceNumber = 3U;
+    xWindow.xSize.ulTxWindowLength = ulWindowSize;
+
     listLIST_IS_EMPTY_ExpectAnyArgsAndReturn( pdTRUE );
     /* -> xTCPWindowPeekHead */
     listLIST_IS_EMPTY_ExpectAnyArgsAndReturn( pdTRUE );
@@ -1536,13 +1541,6 @@ void test_xTCPWindowTxHasData_no_space_size_lt_datalength( void )
     listLIST_IS_EMPTY_ExpectAnyArgsAndReturn( pdFALSE );
     listGET_HEAD_ENTRY_ExpectAnyArgsAndReturn( &mockListItem );
     listGET_LIST_ITEM_OWNER_ExpectAnyArgsAndReturn( &mockSegment );
-    /* -> prvTCPWindowTxHasSpace */
-    /* --> xTCPWindowPeekHead */
-    listLIST_IS_EMPTY_ExpectAnyArgsAndReturn( pdFALSE );
-    listGET_HEAD_ENTRY_ExpectAnyArgsAndReturn( &mockListItem );
-    listGET_LIST_ITEM_OWNER_ExpectAnyArgsAndReturn( &mockSegment );
-    /* -> prvTCPWindowTxHasSpace */
-    FreeRTOS_min_uint32_ExpectAnyArgsAndReturn( 300 );
 
     xReturn = xTCPWindowTxHasData( &xWindow, ulWindowSize, &ulDelay );
 
@@ -1570,13 +1568,6 @@ void test_xTCPWindowTxHasData_datalength_lt_maxlength( void )
     listLIST_IS_EMPTY_ExpectAnyArgsAndReturn( pdFALSE );
     listGET_HEAD_ENTRY_ExpectAnyArgsAndReturn( &mockListItem );
     listGET_LIST_ITEM_OWNER_ExpectAnyArgsAndReturn( &mockSegment );
-    /* -> prvTCPWindowTxHasSpace */
-    /* --> xTCPWindowPeekHead */
-    listLIST_IS_EMPTY_ExpectAnyArgsAndReturn( pdFALSE );
-    listGET_HEAD_ENTRY_ExpectAnyArgsAndReturn( &mockListItem );
-    listGET_LIST_ITEM_OWNER_ExpectAnyArgsAndReturn( &mockSegment );
-    /* -> prvTCPWindowTxHasSpace */
-    FreeRTOS_min_uint32_ExpectAnyArgsAndReturn( 300 );
 
     xReturn = xTCPWindowTxHasData( &xWindow, ulWindowSize, &ulDelay );
 
@@ -1604,13 +1595,6 @@ void test_xTCPWindowTxHasData_SendFullSize( void )
     listLIST_IS_EMPTY_ExpectAnyArgsAndReturn( pdFALSE );
     listGET_HEAD_ENTRY_ExpectAnyArgsAndReturn( &mockListItem );
     listGET_LIST_ITEM_OWNER_ExpectAnyArgsAndReturn( &mockSegment );
-    /* -> prvTCPWindowTxHasSpace */
-    /* --> xTCPWindowPeekHead */
-    listLIST_IS_EMPTY_ExpectAnyArgsAndReturn( pdFALSE );
-    listGET_HEAD_ENTRY_ExpectAnyArgsAndReturn( &mockListItem );
-    listGET_LIST_ITEM_OWNER_ExpectAnyArgsAndReturn( &mockSegment );
-    /* -> prvTCPWindowTxHasSpace */
-    FreeRTOS_min_uint32_ExpectAnyArgsAndReturn( 300 );
 
     xReturn = xTCPWindowTxHasData( &xWindow, ulWindowSize, &ulDelay );
 
@@ -1625,22 +1609,18 @@ void test_ulTCPWindowTxGet_config_assert( void )
     uint32_t ulWindowSize = 400;
     int32_t lPosition = 0;
     TCPSegment_t mockSegment = { 0 };
-    TCPSegment_t mockSegment2 = { 0 };
-    ListItem_t mockListItem;
     BaseType_t xBackup = xTCPWindowLoggingLevel;
 
     xTCPWindowLoggingLevel = 2;
     xWindow.tx.ulHighestSequenceNumber = 45;
     xWindow.tx.ulCurrentSequenceNumber = xWindow.tx.ulHighestSequenceNumber + 3U;
     mockSegment.lDataLength = 360;
-    mockSegment.lMaxLength = 300;
-    xWindow.pxHeadSegment = &mockSegment2;
+    mockSegment.lMaxLength = 360;
+    xWindow.pxHeadSegment = &mockSegment;
     xWindow.u.bits.bSendFullSize = pdTRUE_UNSIGNED;
 
-    mockSegment2.xQueueItem.pxContainer = NULL;
-    mockSegment2.lDataLength = 567;
-    mockSegment2.xQueueItem.pxContainer = &xWindow.xPriorityQueue;
-    initializeListItem( &mockListItem );
+    initializeListItem( &( mockSegment.xQueueItem ) );
+    mockSegment.xQueueItem.pxContainer = &xWindow.xTxQueue;
     initializeList( &xWindow.xWaitQueue );
 
     /* -> xTCPWindowGetHead */
@@ -1652,24 +1632,9 @@ void test_ulTCPWindowTxGet_config_assert( void )
     /* -> pxTCPWindowTx_GetTXQueue */
     /* --> xTCPWindowPeekHead */
     listLIST_IS_EMPTY_ExpectAnyArgsAndReturn( pdFALSE );
-    listGET_HEAD_ENTRY_ExpectAnyArgsAndReturn( &mockListItem );
+    listGET_HEAD_ENTRY_ExpectAnyArgsAndReturn( &( mockSegment.xQueueItem ) );
     listGET_LIST_ITEM_OWNER_ExpectAnyArgsAndReturn( &mockSegment );
-    /* -> pxTCPWindowTx_GetTXQueue */
-    /* -> prvTCPWindowTxHasSpace */
-    /* --> xTCPWindowPeekHead */
-    listLIST_IS_EMPTY_ExpectAnyArgsAndReturn( pdFALSE );
-    listGET_HEAD_ENTRY_ExpectAnyArgsAndReturn( &mockListItem );
-    listGET_LIST_ITEM_OWNER_ExpectAnyArgsAndReturn( &mockSegment );
-    /* -> prvTCPWindowTxHasSpace */
-    FreeRTOS_min_uint32_ExpectAnyArgsAndReturn( 3 );
-    /* <-pxTCPWindowTx_GetTXQueue */
-    /* -->xTCPWindowGetHead */
-    listLIST_IS_EMPTY_ExpectAnyArgsAndReturn( pdFALSE );
-    listGET_HEAD_ENTRY_ExpectAnyArgsAndReturn( &mockListItem );
-    listGET_LIST_ITEM_OWNER_ExpectAnyArgsAndReturn( &mockSegment2 );
-    /* -> pxTCPWindowTx_GetWaitQueue */
-    /* --> xTCPWindowPeekHead */
-    uxListRemove_ExpectAnyArgsAndReturn( pdTRUE );
+    uxListRemove_ExpectAndReturn( &( mockSegment.xQueueItem ), 0U );
 
     catch_assert( ulTCPWindowTxGet( &xWindow,
                                     ulWindowSize,
@@ -1726,14 +1691,6 @@ void test_ulTCPWindowTxGet_empty_wait_queue( void )
     listLIST_IS_EMPTY_ExpectAnyArgsAndReturn( pdFALSE );
     listGET_HEAD_ENTRY_ExpectAnyArgsAndReturn( &mockListItem );
     listGET_LIST_ITEM_OWNER_ExpectAnyArgsAndReturn( &mockSegment );
-    /* -> pxTCPWindowTx_GetTXQueue */
-    /* -->prvTCPWindowTxHasSpace */
-    /* ---> xTCPWindowPeekHead */
-    listLIST_IS_EMPTY_ExpectAnyArgsAndReturn( pdFALSE );
-    listGET_HEAD_ENTRY_ExpectAnyArgsAndReturn( &mockListItem );
-    listGET_LIST_ITEM_OWNER_ExpectAnyArgsAndReturn( &mockSegment );
-    /* -->prvTCPWindowTxHasSpace */
-    FreeRTOS_min_uint32_ExpectAnyArgsAndReturn( 50 );
 
     ulReturn = ulTCPWindowTxGet( &xWindow,
                                  ulWindowSize,
@@ -1745,7 +1702,7 @@ void test_ulTCPWindowTxGet_empty_wait_queue_2( void )
 {
     uint32_t ulReturn;
     TCPWindow_t xWindow = { 0 };
-    uint32_t ulWindowSize = 300;
+    uint32_t ulWindowSize = 400;
     int32_t lPosition = 0;
     TCPSegment_t mockSegment = { 0 };
     ListItem_t mockListItem;
@@ -1770,14 +1727,6 @@ void test_ulTCPWindowTxGet_empty_wait_queue_2( void )
     listLIST_IS_EMPTY_ExpectAnyArgsAndReturn( pdFALSE );
     listGET_HEAD_ENTRY_ExpectAnyArgsAndReturn( &mockListItem );
     listGET_LIST_ITEM_OWNER_ExpectAnyArgsAndReturn( &mockSegment );
-    /* -> pxTCPWindowTx_GetTXQueue */
-    /* -->prvTCPWindowTxHasSpace */
-    /* ---> xTCPWindowPeekHead */
-    listLIST_IS_EMPTY_ExpectAnyArgsAndReturn( pdFALSE );
-    listGET_HEAD_ENTRY_ExpectAnyArgsAndReturn( &mockListItem );
-    listGET_LIST_ITEM_OWNER_ExpectAnyArgsAndReturn( &mockSegment );
-    /* -->prvTCPWindowTxHasSpace */
-    FreeRTOS_min_uint32_ExpectAnyArgsAndReturn( 50 );
 
     ulReturn = ulTCPWindowTxGet( &xWindow,
                                  ulWindowSize,
@@ -1814,14 +1763,6 @@ void test_ulTCPWindowTxGet_empty_wait_queue_3( void )
     listLIST_IS_EMPTY_ExpectAnyArgsAndReturn( pdFALSE );
     listGET_HEAD_ENTRY_ExpectAnyArgsAndReturn( &mockListItem );
     listGET_LIST_ITEM_OWNER_ExpectAnyArgsAndReturn( &mockSegment );
-    /* -> pxTCPWindowTx_GetTXQueue */
-    /* -->prvTCPWindowTxHasSpace */
-    /* ---> xTCPWindowPeekHead */
-    listLIST_IS_EMPTY_ExpectAnyArgsAndReturn( pdFALSE );
-    listGET_HEAD_ENTRY_ExpectAnyArgsAndReturn( &mockListItem );
-    listGET_LIST_ITEM_OWNER_ExpectAnyArgsAndReturn( &mockSegment );
-    /* -->prvTCPWindowTxHasSpace */
-    FreeRTOS_min_uint32_ExpectAnyArgsAndReturn( 50 );
 
     ulReturn = ulTCPWindowTxGet( &xWindow,
                                  ulWindowSize,
@@ -1851,12 +1792,10 @@ void test_ulTCPWindowTxGet_empty_wait_queue_4( void )
     /* --> xTCPWindowPeekHead */
     listLIST_IS_EMPTY_ExpectAnyArgsAndReturn( pdTRUE );
     /* -> pxTCPWindowTx_GetTXQueue */
-    /* -->prvTCPWindowTxHasSpace */
     /* ---> xTCPWindowPeekHead */
     listLIST_IS_EMPTY_ExpectAnyArgsAndReturn( pdFALSE );
     listGET_HEAD_ENTRY_ExpectAnyArgsAndReturn( &mockListItem );
     listGET_LIST_ITEM_OWNER_ExpectAnyArgsAndReturn( &mockSegment );
-    /* -->prvTCPWindowTxHasSpace */
 
     ulReturn = ulTCPWindowTxGet( &xWindow,
                                  ulWindowSize,
@@ -1871,8 +1810,6 @@ void test_ulTCPWindowTxGet_empty_wait_queue_5( void )
     uint32_t ulWindowSize = 400;
     int32_t lPosition = 0;
     TCPSegment_t mockSegment = { 0 };
-    TCPSegment_t mockSegment2 = { 0 };
-    ListItem_t mockListItem;
     BaseType_t xBackup = xTCPWindowLoggingLevel;
 
     xTCPWindowLoggingLevel = 0;
@@ -1880,13 +1817,11 @@ void test_ulTCPWindowTxGet_empty_wait_queue_5( void )
     xWindow.tx.ulHighestSequenceNumber = 45;
     xWindow.tx.ulCurrentSequenceNumber = xWindow.tx.ulHighestSequenceNumber + 3U;
     mockSegment.lDataLength = 360;
-    mockSegment.lMaxLength = 300;
-    xWindow.pxHeadSegment = &mockSegment2;
+    mockSegment.lMaxLength = 360;
+    xWindow.pxHeadSegment = &mockSegment;
     xWindow.u.bits.bSendFullSize = pdTRUE_UNSIGNED;
 
-    mockSegment2.xQueueItem.pxContainer = NULL;
-    mockSegment2.lDataLength = 567;
-    initializeListItem( &mockListItem );
+    initializeListItem( &( mockSegment.xQueueItem ) );
     initializeList( &xWindow.xWaitQueue );
 
     /* -> xTCPWindowGetHead */
@@ -1898,30 +1833,16 @@ void test_ulTCPWindowTxGet_empty_wait_queue_5( void )
     /* -> pxTCPWindowTx_GetTXQueue */
     /* --> xTCPWindowPeekHead */
     listLIST_IS_EMPTY_ExpectAnyArgsAndReturn( pdFALSE );
-    listGET_HEAD_ENTRY_ExpectAnyArgsAndReturn( &mockListItem );
+    listGET_HEAD_ENTRY_ExpectAnyArgsAndReturn( &( mockSegment.xQueueItem ) );
     listGET_LIST_ITEM_OWNER_ExpectAnyArgsAndReturn( &mockSegment );
-    /* -> pxTCPWindowTx_GetTXQueue */
-    /* -> prvTCPWindowTxHasSpace */
-    /* --> xTCPWindowPeekHead */
-    listLIST_IS_EMPTY_ExpectAnyArgsAndReturn( pdFALSE );
-    listGET_HEAD_ENTRY_ExpectAnyArgsAndReturn( &mockListItem );
-    listGET_LIST_ITEM_OWNER_ExpectAnyArgsAndReturn( &mockSegment );
-    /* -> prvTCPWindowTxHasSpace */
-    FreeRTOS_min_uint32_ExpectAnyArgsAndReturn( 3 );
-    /* <-pxTCPWindowTx_GetTXQueue */
-    /* -->xTCPWindowGetHead */
-    listLIST_IS_EMPTY_ExpectAnyArgsAndReturn( pdFALSE );
-    listGET_HEAD_ENTRY_ExpectAnyArgsAndReturn( &mockListItem );
-    listGET_LIST_ITEM_OWNER_ExpectAnyArgsAndReturn( &mockSegment2 );
-    /* -> pxTCPWindowTx_GetWaitQueue */
-    /* --> xTCPWindowPeekHead */
-    uxListRemove_ExpectAnyArgsAndReturn( pdTRUE );
+    uxListRemove_ExpectAndReturn( &( mockSegment.xQueueItem ), 0U );
     xTaskGetTickCount_ExpectAndReturn( 32 );
 
     ulReturn = ulTCPWindowTxGet( &xWindow,
                                  ulWindowSize,
                                  &lPosition );
-    TEST_ASSERT_EQUAL( 567, ulReturn );
+    TEST_ASSERT_EQUAL( 360, ulReturn );
+    TEST_ASSERT_EQUAL_PTR( &xWindow.xWaitQueue, mockSegment.xQueueItem.pxContainer );
     TEST_ASSERT_NULL( xWindow.pxHeadSegment );
     xTCPWindowLoggingLevel = xBackup;
 }
@@ -1934,18 +1855,15 @@ void test_ulTCPWindowTxGet_empty_wait_queue_6( void )
     int32_t lPosition = 0;
     TCPSegment_t mockSegment = { 0 };
     TCPSegment_t mockSegment2 = { 0 };
-    ListItem_t mockListItem;
 
     xWindow.tx.ulHighestSequenceNumber = 45;
     xWindow.tx.ulCurrentSequenceNumber = xWindow.tx.ulHighestSequenceNumber + 3U;
     mockSegment.lDataLength = 360;
-    mockSegment.lMaxLength = 300;
-    xWindow.pxHeadSegment = &mockSegment;
+    mockSegment.lMaxLength = 360;
+    xWindow.pxHeadSegment = &mockSegment2;
     xWindow.u.bits.bSendFullSize = pdTRUE_UNSIGNED;
 
-    mockSegment2.xQueueItem.pxContainer = NULL;
-    mockSegment2.lDataLength = 567;
-    initializeListItem( &mockListItem );
+    initializeListItem( &( mockSegment.xQueueItem ) );
     initializeList( &xWindow.xWaitQueue );
 
     /* -> xTCPWindowGetHead */
@@ -1957,31 +1875,17 @@ void test_ulTCPWindowTxGet_empty_wait_queue_6( void )
     /* -> pxTCPWindowTx_GetTXQueue */
     /* --> xTCPWindowPeekHead */
     listLIST_IS_EMPTY_ExpectAnyArgsAndReturn( pdFALSE );
-    listGET_HEAD_ENTRY_ExpectAnyArgsAndReturn( &mockListItem );
+    listGET_HEAD_ENTRY_ExpectAnyArgsAndReturn( &( mockSegment.xQueueItem ) );
     listGET_LIST_ITEM_OWNER_ExpectAnyArgsAndReturn( &mockSegment );
-    /* -> pxTCPWindowTx_GetTXQueue */
-    /* -> prvTCPWindowTxHasSpace */
-    /* --> xTCPWindowPeekHead */
-    listLIST_IS_EMPTY_ExpectAnyArgsAndReturn( pdFALSE );
-    listGET_HEAD_ENTRY_ExpectAnyArgsAndReturn( &mockListItem );
-    listGET_LIST_ITEM_OWNER_ExpectAnyArgsAndReturn( &mockSegment );
-    /* -> prvTCPWindowTxHasSpace */
-    FreeRTOS_min_uint32_ExpectAnyArgsAndReturn( 3 );
-    /* <-pxTCPWindowTx_GetTXQueue */
-    /* -->xTCPWindowGetHead */
-    listLIST_IS_EMPTY_ExpectAnyArgsAndReturn( pdFALSE );
-    listGET_HEAD_ENTRY_ExpectAnyArgsAndReturn( &mockListItem );
-    listGET_LIST_ITEM_OWNER_ExpectAnyArgsAndReturn( &mockSegment2 );
-    /* -> pxTCPWindowTx_GetWaitQueue */
-    /* --> xTCPWindowPeekHead */
-    uxListRemove_ExpectAnyArgsAndReturn( pdTRUE );
+    uxListRemove_ExpectAndReturn( &( mockSegment.xQueueItem ), 0U );
     xTaskGetTickCount_ExpectAndReturn( 32 );
 
     ulReturn = ulTCPWindowTxGet( &xWindow,
                                  ulWindowSize,
                                  &lPosition );
-    TEST_ASSERT_NOT_NULL( xWindow.pxHeadSegment );
-    TEST_ASSERT_EQUAL( 567, ulReturn );
+    TEST_ASSERT_EQUAL_PTR( &mockSegment2, xWindow.pxHeadSegment );
+    TEST_ASSERT_EQUAL( 360, ulReturn );
+    TEST_ASSERT_EQUAL_PTR( &xWindow.xWaitQueue, mockSegment.xQueueItem.pxContainer );
 }
 
 void ignore_test_ulTCPWindowTxGet_segment_not_null( void )
