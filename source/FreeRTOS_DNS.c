@@ -145,7 +145,11 @@ const MACAddress_t xMDNS_MacAddressIPv6 = { { 0x33, 0x33, 0x00, 0x00, 0x00, 0xFB
 
 /** @brief This global variable is being used to indicate to the driver which IP type
  *         is preferred for name service lookup, either IPv6 or IPv4. */
-    IPPreference_t xDNS_IP_Preference = xPreferenceIPv4;
+    #if ( ipconfigUSE_IPv4 != 0 )
+        IPPreference_t xDNS_IP_Preference = xPreferenceIPv4;
+    #else
+        IPPreference_t xDNS_IP_Preference = xPreferenceIPv6;
+    #endif
 
 /*-----------------------------------------------------------*/
 
@@ -1680,7 +1684,7 @@ const MACAddress_t xMDNS_MacAddressIPv6 = { { 0x33, 0x33, 0x00, 0x00, 0x00, 0xFB
 
 /**
  * @brief Sets the DNS IP preference while doing DNS lookup to indicate the preference
- * for a DNS server: either IPv4 or IPv6. Defaults to xPreferenceIPv4
+ * for a DNS server: either IPv4 or IPv6. Defaults to IPv4 when enabled, otherwise IPv6.
  * @param[in] eIPPreference IP preference, can be either xPreferenceIPv4 or
  * xPreferenceIPv6
  * @return pdPASS on success and pdFAIL on failure.
