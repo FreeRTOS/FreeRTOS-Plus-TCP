@@ -58,10 +58,10 @@
     #define EXPECTED_DNS_FAMILY    FREERTOS_AF_INET6
 #endif
 
-#define LLMNR_ADDRESS     "freertos"
-#define GOOD_ADDRESS      "www.freertos.org"
-#define BAD_ADDRESS       "this is a bad address"
-#define DOTTED_ADDRESS    "192.268.0.1"
+#define LLMNR_ADDRESS              "freertos"
+#define GOOD_ADDRESS               "www.freertos.org"
+#define BAD_ADDRESS                "this is a bad address"
+#define DOTTED_ADDRESS             "192.268.0.1"
 
 typedef void (* FOnDNSEvent ) ( const char * /* pcName */,
                                 void * /* pvSearchID */,
