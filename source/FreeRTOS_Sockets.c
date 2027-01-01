@@ -3953,6 +3953,7 @@ void vSocketWakeUpUser( FreeRTOS_Socket_t * pxSocket )
                         if( pxAddress != NULL )
                         {
                             pxAddress->sin_family = FREERTOS_AF_INET4;
+                            pxAddress->sin_len = ( uint8_t ) sizeof( *pxAddress );
                             /* Copy IP-address and port number. */
                             pxAddress->sin_address.ulIP_IPv4 = FreeRTOS_ntohl( pxClientSocket->u.xTCP.xRemoteIP.ulIP_IPv4 );
                             pxAddress->sin_port = FreeRTOS_ntohs( pxClientSocket->u.xTCP.usRemotePort );
@@ -3966,6 +3967,7 @@ void vSocketWakeUpUser( FreeRTOS_Socket_t * pxSocket )
                         if( pxAddress != NULL )
                         {
                             pxAddress->sin_family = FREERTOS_AF_INET6;
+                            pxAddress->sin_len = ( uint8_t ) sizeof( *pxAddress );
                             /* Copy IP-address and port number. */
                             ( void ) memcpy( pxAddress->sin_address.xIP_IPv6.ucBytes, pxClientSocket->u.xTCP.xRemoteIP.xIP_IPv6.ucBytes, ipSIZE_OF_IPv6_ADDRESS );
                             pxAddress->sin_port = FreeRTOS_ntohs( pxClientSocket->u.xTCP.usRemotePort );

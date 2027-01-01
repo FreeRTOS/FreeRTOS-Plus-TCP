@@ -219,6 +219,7 @@ void test_FreeRTOS_accept_NotReuseSocket( void )
     TEST_ASSERT_EQUAL( FreeRTOS_ntohl( xPeerSocket.u.xTCP.xRemoteIP.ulIP_IPv4 ), xAddress.sin_address.ulIP_IPv4 );
     TEST_ASSERT_EQUAL( FreeRTOS_ntohs( xPeerSocket.u.xTCP.usRemotePort ), xAddress.sin_port );
     TEST_ASSERT_EQUAL( sizeof( xAddress ), xAddressLength );
+    TEST_ASSERT_EQUAL( sizeof( xAddress ), xAddress.sin_len );
 }
 
 /**
@@ -252,6 +253,7 @@ void test_FreeRTOS_accept_ReuseSocket( void )
     TEST_ASSERT_EQUAL( FreeRTOS_ntohl( xServerSocket.u.xTCP.xRemoteIP.ulIP_IPv4 ), xAddress.sin_address.ulIP_IPv4 );
     TEST_ASSERT_EQUAL( FreeRTOS_ntohs( xServerSocket.u.xTCP.usRemotePort ), xAddress.sin_port );
     TEST_ASSERT_EQUAL( sizeof( xAddress ), xAddressLength );
+    TEST_ASSERT_EQUAL( sizeof( xAddress ), xAddress.sin_len );
 }
 
 /**
@@ -359,6 +361,7 @@ void test_FreeRTOS_accept_ReuseIPv6Socket( void )
     TEST_ASSERT_EQUAL_MEMORY( xAddress.sin_address.xIP_IPv6.ucBytes, xIPv6Address.ucBytes, ipSIZE_OF_IPv6_ADDRESS );
     TEST_ASSERT_EQUAL( FreeRTOS_ntohs( xServerSocket.u.xTCP.usRemotePort ), xAddress.sin_port );
     TEST_ASSERT_EQUAL( sizeof( xAddress ), xAddressLength );
+    TEST_ASSERT_EQUAL( sizeof( xAddress ), xAddress.sin_len );
 }
 
 /**

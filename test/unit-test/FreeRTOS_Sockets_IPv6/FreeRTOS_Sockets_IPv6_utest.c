@@ -342,7 +342,7 @@ void test_xRecv_Update_IPv6_InvalidFrame_NullSourceAddress( void )
  */
 void test_xRecv_Update_IPv6_InvalidFrame_ValidSourceAddress( void )
 {
-    struct freertos_sockaddr xSourceAddress;
+    struct freertos_sockaddr xSourceAddress = { 0 };
     NetworkBufferDescriptor_t xNetworkBuffer;
     uint8_t pucEthernetBuffer[ ipconfigTCP_MSS ];
     UDPPacket_IPv6_t * pxUDPPacket_IPv6;
@@ -362,6 +362,7 @@ void test_xRecv_Update_IPv6_InvalidFrame_ValidSourceAddress( void )
     TEST_ASSERT_EQUAL( ipUDP_PAYLOAD_OFFSET_IPv6, xRetVal );
     TEST_ASSERT_EQUAL_MEMORY( xSourceAddress.sin_address.xIP_IPv6.ucBytes, xSampleAddress_IPv6_1.ucBytes, sizeof( IPv6_Address_t ) );
     TEST_ASSERT_EQUAL( FREERTOS_AF_INET6, xSourceAddress.sin_family );
+    TEST_ASSERT_EQUAL( sizeof( xSourceAddress ), xSourceAddress.sin_len );
     TEST_ASSERT_EQUAL( 1234, xSourceAddress.sin_port );
 }
 

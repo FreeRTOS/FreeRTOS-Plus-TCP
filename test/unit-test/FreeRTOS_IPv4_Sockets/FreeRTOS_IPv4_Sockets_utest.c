@@ -302,6 +302,7 @@ void test_xRecv_Update_IPv4_HappyCase( void )
 
     TEST_ASSERT_EQUAL( ipUDP_PAYLOAD_OFFSET_IPv4, xReturn );
     TEST_ASSERT_EQUAL( FREERTOS_AF_INET, xSrcAddress.sin_family );
+    TEST_ASSERT_EQUAL( sizeof( xSrcAddress ), xSrcAddress.sin_len );
     TEST_ASSERT_EQUAL( ulExpectIP, xSrcAddress.sin_address.ulIP_IPv4 );
     TEST_ASSERT_EQUAL( usExpectPort, xSrcAddress.sin_port );
 }

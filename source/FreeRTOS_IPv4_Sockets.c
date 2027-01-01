@@ -261,6 +261,7 @@ size_t xRecv_Update_IPv4( const NetworkBufferDescriptor_t * pxNetworkBuffer,
     if( ( pxNetworkBuffer != NULL ) && ( pxSourceAddress != NULL ) )
     {
         pxSourceAddress->sin_family = ( uint8_t ) FREERTOS_AF_INET;
+        pxSourceAddress->sin_len = ( uint8_t ) sizeof( *pxSourceAddress );
         pxSourceAddress->sin_address.ulIP_IPv4 = pxNetworkBuffer->xIPAddress.ulIP_IPv4;
         pxSourceAddress->sin_port = pxNetworkBuffer->usPort;
     }
