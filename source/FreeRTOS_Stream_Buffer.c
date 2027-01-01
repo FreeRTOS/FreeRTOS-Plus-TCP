@@ -223,15 +223,15 @@ BaseType_t xStreamBufferLessThenEqual( const StreamBuffer_t * const pxBuffer,
 size_t uxStreamBufferGetPtr( StreamBuffer_t * const pxBuffer,
                              uint8_t ** const ppucData )
 {
-    const size_t uxNextTail = pxBuffer->uxTail;
-    const size_t uxSize = uxStreamBufferGetSize( pxBuffer );
+    const size_t uxTail = pxBuffer->uxTail;
+    const size_t uxHead = pxBuffer->uxHead;
 
-    /* MISRA Ref 18.4.1 [Usage of +, -, += and -= operators on expression of pointer type]. */
-    /* More details at: https://github.com/FreeRTOS/FreeRTOS-Plus-TCP/blob/main/MISRA.md#rule-184. */
-    /* coverity[misra_c_2012_rule_18_4_violation] */
-    *ppucData = pxBuffer->ucArray + uxNextTail;
+    /* If the data wraps, only the bytes up to the end are contiguous. */
+    const size_t uxEnd = ( uxHead < uxTail ) ? pxBuffer->LENGTH : uxHead;
 
-    return FreeRTOS_min_size_t( uxSize, pxBuffer->LENGTH - uxNextTail );
+    *ppucData = &( pxBuffer->ucArray[ uxTail ] );
+
+    return uxEnd - uxTail;
 }
 /*-----------------------------------------------------------*/
 
