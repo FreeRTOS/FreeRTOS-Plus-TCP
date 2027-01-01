@@ -65,6 +65,7 @@ set(FREERTOS_PLUS_TCP_NETWORK_IF_LIST
     M487
     MPS2_AN385
     MPS3_AN552
+    MPS4_CS315
     MW300_RD
     NXP1060
     PIC32MZEF_ETH PIC32MZEF_WIFI
@@ -110,7 +111,8 @@ if(NOT FREERTOS_PLUS_TCP_NETWORK_IF IN_LIST FREERTOS_PLUS_TCP_NETWORK_IF_LIST )
         " LPC54018               Target: LPC54018           Tested: TODO\n"
         " M487                   Target: M487               Tested: TODO\n"
         " MPS2_AN385             Target: MPS2_AN385         Tested: TODO\n"
-        " MPS3_AN552             Target: MPS3_AN552"
+        " MPS3_AN552             Target: MPS3_AN552         Tested: TODO\n"
+        " MPS4_CS315             Target: MPS4_CS315         Tested: TODO\n"
         " MW300_RD               Target: mw300_rd           Tested: TODO\n"
         " NXP1060                Target: NXP1060            Tested: TODO\n"
         " PIC32MZEF_ETH          Target: pic32mzef ethernet Tested: TODO\n"
