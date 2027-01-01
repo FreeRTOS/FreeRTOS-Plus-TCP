@@ -4039,6 +4039,22 @@ void test_FreeRTOS_CreateIPv6Address_Pass2( void )
 }
 
 /**
+ * @brief Copy the prefix bits even when the prefix is shorter than one byte.
+ */
+void test_FreeRTOS_CreateIPv6Address_ShortPrefix( void )
+{
+    const IPv6_Address_t xPrefix = { { 0xfdU } };
+    const IPv6_Address_t xExpected = { { 0xfcU } };
+    IPv6_Address_t xIPAddress = { { 0 } };
+    BaseType_t xReturn;
+
+    xReturn = FreeRTOS_CreateIPv6Address( &xIPAddress, &xPrefix, 7U, pdFALSE );
+
+    TEST_ASSERT_EQUAL( pdPASS, xReturn );
+    TEST_ASSERT_EQUAL_MEMORY( xExpected.ucBytes, xIPAddress.ucBytes, ipSIZE_OF_IPv6_ADDRESS );
+}
+
+/**
  * @brief Create an IPv6 address, based on a prefix.
  *        with the bits after the prefix having random value
  *        and uxPrefixLength is 128 bites.
