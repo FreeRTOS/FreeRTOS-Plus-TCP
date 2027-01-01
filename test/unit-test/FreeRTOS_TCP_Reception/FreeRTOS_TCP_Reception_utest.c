@@ -718,7 +718,6 @@ void test_prvCheckRxData_IPv4( void )
     uint8_t * pData;
 
     uxIPHeaderSizePacket_ExpectAnyArgsAndReturn( ipSIZE_OF_IPv4_HEADER );
-    uxIPHeaderSizePacket_ExpectAnyArgsAndReturn( ipSIZE_OF_IPv4_HEADER );
 
     result = prvCheckRxData( pxNetworkBuffer, &pData );
 
@@ -749,7 +748,6 @@ void test_prvCheckRxData_IPv6( void )
     pxIPHeader->usPayloadLength = FreeRTOS_htons( pxNetworkBuffer->xDataLength - ( ipSIZE_OF_ETH_HEADER + ipSIZE_OF_IPv6_HEADER ) );
 
     uxIPHeaderSizePacket_ExpectAnyArgsAndReturn( ipSIZE_OF_IPv6_HEADER );
-    uxIPHeaderSizePacket_ExpectAnyArgsAndReturn( ipSIZE_OF_IPv6_HEADER );
 
     result = prvCheckRxData( pxNetworkBuffer, &pData );
 
@@ -775,7 +773,6 @@ void test_prvCheckRxData_IncorrectFrameType( void )
     px_ethHeader = ( EthernetHeader_t * ) pxNetworkBuffer->pucEthernetBuffer;
     px_ethHeader->usFrameType = 0;
 
-    uxIPHeaderSizePacket_ExpectAnyArgsAndReturn( 0 );
     uxIPHeaderSizePacket_ExpectAnyArgsAndReturn( 0 );
 
     result = prvCheckRxData( pxNetworkBuffer, &pData );
@@ -808,7 +805,6 @@ void test_prvCheckRxData_URG_On( void )
     uint8_t * pData;
 
     uxIPHeaderSizePacket_ExpectAnyArgsAndReturn( ipSIZE_OF_IPv4_HEADER );
-    uxIPHeaderSizePacket_ExpectAnyArgsAndReturn( ipSIZE_OF_IPv4_HEADER );
     FreeRTOS_min_int32_ExpectAnyArgsAndReturn( 10 );
 
     result = prvCheckRxData( pxNetworkBuffer, &pData );
@@ -827,7 +823,6 @@ void test_prvStoreRxData_Happy_Path( void )
     pxNetworkBuffer->pucEthernetBuffer = EthernetBuffer;
     uint8_t * pData;
 
-    uxIPHeaderSizePacket_ExpectAnyArgsAndReturn( ipSIZE_OF_IPv4_HEADER );
     uxIPHeaderSizePacket_ExpectAnyArgsAndReturn( ipSIZE_OF_IPv4_HEADER );
 
     result = prvCheckRxData( pxNetworkBuffer, &pData );
@@ -869,7 +864,6 @@ void test_prvStoreRxData_Wrong_State( void )
     uint8_t * pData;
 
     uxIPHeaderSizePacket_ExpectAnyArgsAndReturn( ipSIZE_OF_IPv4_HEADER );
-    uxIPHeaderSizePacket_ExpectAnyArgsAndReturn( ipSIZE_OF_IPv4_HEADER );
 
     result = prvCheckRxData( pxNetworkBuffer, &pData );
 
@@ -910,7 +904,6 @@ void test_prvStoreRxData_Zero_Length( void )
     uint8_t * pData;
 
     uxIPHeaderSizePacket_ExpectAnyArgsAndReturn( ipSIZE_OF_IPv4_HEADER );
-    uxIPHeaderSizePacket_ExpectAnyArgsAndReturn( ipSIZE_OF_IPv4_HEADER );
 
     result = prvCheckRxData( pxNetworkBuffer, &pData );
 
@@ -942,7 +935,6 @@ void test_prvStoreRxData_Null_RxStream( void )
     pxNetworkBuffer->pucEthernetBuffer = EthernetBuffer;
     uint8_t * pData;
 
-    uxIPHeaderSizePacket_ExpectAnyArgsAndReturn( ipSIZE_OF_IPv4_HEADER );
     uxIPHeaderSizePacket_ExpectAnyArgsAndReturn( ipSIZE_OF_IPv4_HEADER );
 
     result = prvCheckRxData( pxNetworkBuffer, &pData );
@@ -979,7 +971,6 @@ void test_prvStoreRxData_Negative_Offset( void )
     pxNetworkBuffer->pucEthernetBuffer = EthernetBuffer;
     uint8_t * pData;
 
-    uxIPHeaderSizePacket_ExpectAnyArgsAndReturn( ipSIZE_OF_IPv4_HEADER );
     uxIPHeaderSizePacket_ExpectAnyArgsAndReturn( ipSIZE_OF_IPv4_HEADER );
 
     result = prvCheckRxData( pxNetworkBuffer, &pData );
@@ -1019,7 +1010,6 @@ void test_prvStoreRxData_None_Zero_Skipcount( void )
     TCPHeader_t * pxTCPHeader = &pxProtocolHeaders->xTCPHeader;
     uint8_t * pData;
 
-    uxIPHeaderSizePacket_ExpectAnyArgsAndReturn( ipSIZE_OF_IPv4_HEADER );
     uxIPHeaderSizePacket_ExpectAnyArgsAndReturn( ipSIZE_OF_IPv4_HEADER );
 
     result = prvCheckRxData( pxNetworkBuffer, &pData );
