@@ -274,6 +274,8 @@ const MACAddress_t xMDNS_MacAddressIPv6 = { { 0x33, 0x33, 0x00, 0x00, 0x00, 0xFB
             #endif /* (ipconfigUSE_DNS_CACHE != 0 ) */
 
             pxAddrInfo->ai_addr = ( ( struct freertos_sockaddr * ) &( pxAddrInfo->xPrivateStorage.sockaddr ) );
+            pxAddrInfo->ai_addr->sin_family = ( uint8_t ) xFamily;
+            pxAddrInfo->ai_addr->sin_len = ( uint8_t ) sizeof( *pxAddrInfo->ai_addr );
 
             switch( xFamily )
             {

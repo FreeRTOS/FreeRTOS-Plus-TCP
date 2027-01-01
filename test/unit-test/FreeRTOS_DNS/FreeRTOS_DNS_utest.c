@@ -937,6 +937,8 @@ void test_FreeRTOS_getaddrinfo_a_IPv4AddressFound( void )
     TEST_ASSERT_EQUAL( 0, xReturn );
     TEST_ASSERT_EQUAL( 1, callback_called );
     TEST_ASSERT_EQUAL( FREERTOS_AF_INET4, pxAddress->ai_family );
+    TEST_ASSERT_EQUAL( pxAddress->ai_family, pxAddress->ai_addr->sin_family );
+    TEST_ASSERT_EQUAL( sizeof( *pxAddress->ai_addr ), pxAddress->ai_addr->sin_len );
     TEST_ASSERT_EQUAL( DOTTED_IPV4_ADDRESS_UINT32, FreeRTOS_htonl( pxAddress->ai_addr->sin_address.ulIP_IPv4 ) );
     TEST_ASSERT_EQUAL( ipSIZE_OF_IPv4_ADDRESS, pxAddress->ai_addrlen );
 
@@ -965,6 +967,8 @@ void test_FreeRTOS_getaddrinfo_a_IPv6AddressFound( void )
     TEST_ASSERT_EQUAL( 0, xReturn );
     TEST_ASSERT_EQUAL( 1, callback_called );
     TEST_ASSERT_EQUAL( FREERTOS_AF_INET6, pxAddress->ai_family );
+    TEST_ASSERT_EQUAL( pxAddress->ai_family, pxAddress->ai_addr->sin_family );
+    TEST_ASSERT_EQUAL( sizeof( *pxAddress->ai_addr ), pxAddress->ai_addr->sin_len );
     TEST_ASSERT_EQUAL_MEMORY( xIPv6Address.ucBytes, pxAddress->ai_addr->sin_address.xIP_IPv6.ucBytes, ipSIZE_OF_IPv6_ADDRESS );
     TEST_ASSERT_EQUAL( ipSIZE_OF_IPv6_ADDRESS, pxAddress->ai_addrlen );
 
