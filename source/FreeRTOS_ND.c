@@ -2228,15 +2228,10 @@
                                    ( unsigned ) uxPrefixLength ) );
                 xResult = pdFAIL;
             }
-            else if( uxPrefixLength >= 8U )
-            {
-                ( void ) memcpy( pxIPAddress->ucBytes, pxPrefix->ucBytes, ( uxPrefixLength + 7U ) / 8U );
-            }
             else
             {
-                /* No bytes to copy for prefix lengths less than 8. */
-                FreeRTOS_printf( ( "Prefix length %u < 8, no full bytes to copy\n",
-                                   ( unsigned ) uxPrefixLength ) );
+                /* Include the partial byte, if any, before masking off the host bits. */
+                ( void ) memcpy( pxIPAddress->ucBytes, pxPrefix->ucBytes, ( uxPrefixLength + 7U ) / 8U );
             }
 
             if( xResult == pdPASS ) /* LCOV_EXCL_BR_LINE - false side only via configASSERT-guarded pdFAIL above */
