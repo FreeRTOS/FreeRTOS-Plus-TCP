@@ -228,14 +228,11 @@
             /* Is this function called for a lookup or to add/update an IP address? */
             if( xLookUp == pdTRUE )
             {
-                /* This statement can only be reached when xResult is true; which
-                 * implies that the entry is present and a 'get' operation will result
-                 * in success. Therefore, it is safe to ignore the return value of the
-                 * below function. */
-                ( void ) prvGetCacheIPEntry( uxIndex,
-                                             pxIP,
-                                             ulCurrentTimeSeconds,
-                                             ppxAddressInfo );
+                /* A matching entry may have expired. */
+                xResult = prvGetCacheIPEntry( uxIndex,
+                                              pxIP,
+                                              ulCurrentTimeSeconds,
+                                              ppxAddressInfo );
             }
             else
             {
