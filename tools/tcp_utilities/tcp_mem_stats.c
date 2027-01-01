@@ -374,13 +374,13 @@
             }
 
             xCurrentLine++;
-            configPRINTF( ( "TCPMemStat,CREATE,%s,%lu,%lu,%u,%u,%u%s\n",
+            configPRINTF( ( "TCPMemStat,CREATE,%s,%u,%u,%u,%u,%u%s\n",
                             pcTypeName( xMemType ),
-                            uxSize,
-                            uxCurrentMallocSize + uxSize,
-                            uxNextObjectNumber,
-                            xPortGetMinimumEverFreeHeapSize(),
-                            xPortGetFreeHeapSize(),
+                            ( unsigned ) uxSize,
+                            ( unsigned ) ( uxCurrentMallocSize + uxSize ),
+                            ( unsigned ) uxNextObjectNumber,
+                            ( unsigned ) xPortGetMinimumEverFreeHeapSize(),
+                            ( unsigned ) xPortGetFreeHeapSize(),
                             pcExtra ) );
             uxCurrentMallocSize += uxSize;
             vAddAllocation( xMemType, pxObject, uxSize );
@@ -406,13 +406,13 @@
             else
             {
                 xCurrentLine++;
-                configPRINTF( ( "TCPMemStat,REMOVE,%s,-%lu,%lu,%x,%u,%u\n",
+                configPRINTF( ( "TCPMemStat,REMOVE,%s,-%u,%u,%u,%u,%u\n",
                                 pcTypeName( pxFound->xMemType ),
-                                pxFound->uxSize,
-                                uxCurrentMallocSize - pxFound->uxSize,
-                                pxFound->uxNumber,
-                                xPortGetMinimumEverFreeHeapSize(),
-                                xPortGetFreeHeapSize() ) );
+                                ( unsigned ) pxFound->uxSize,
+                                ( unsigned ) ( uxCurrentMallocSize - pxFound->uxSize ),
+                                ( unsigned ) pxFound->uxNumber,
+                                ( unsigned ) xPortGetMinimumEverFreeHeapSize(),
+                                ( unsigned ) xPortGetFreeHeapSize() ) );
 
                 if( uxCurrentMallocSize < pxFound->uxSize )
                 {
