@@ -92,6 +92,7 @@
                                 size_t uxSize )
     {
         size_t uxIndex;
+        BaseType_t xAlreadyAdded = pdFALSE;
 
         vTaskSuspendAll();
         {
@@ -99,25 +100,28 @@
             {
                 if( xAllocations[ uxIndex ].pxObject == pxObject )
                 {
-                    /* Already added, strange. */
-                    FreeRTOS_printf( ( "vAddAllocation: Pointer %p already added\n", pxObject ) );
-                    return;
+                    xAlreadyAdded = pdTRUE;
+                    break;
                 }
             }
 
-            if( uxAllocationCount >= ipconfigTCP_MEM_STATS_MAX_ALLOCATION )
+            /* Only add new objects when there is space in the table. */
+            if( ( uxIndex == uxAllocationCount ) &&
+                ( uxAllocationCount < ipconfigTCP_MEM_STATS_MAX_ALLOCATION ) )
             {
-                /* The table is full. */
-                return;
+                xAllocations[ uxIndex ].pxObject = pxObject;
+                xAllocations[ uxIndex ].xMemType = xMemType;
+                xAllocations[ uxIndex ].uxSize = uxSize;
+                xAllocations[ uxIndex ].uxNumber = uxNextObjectNumber++;
+                uxAllocationCount++;
             }
-
-            xAllocations[ uxIndex ].pxObject = pxObject;
-            xAllocations[ uxIndex ].xMemType = xMemType;
-            xAllocations[ uxIndex ].uxSize = uxSize;
-            xAllocations[ uxIndex ].uxNumber = uxNextObjectNumber++;
-            uxAllocationCount++;
         }
         xTaskResumeAll();
+
+        if( xAlreadyAdded != pdFALSE )
+        {
+            FreeRTOS_printf( ( "vAddAllocation: Pointer %p already added\n", pxObject ) );
+        }
     }
 /*-----------------------------------------------------------*/
 
