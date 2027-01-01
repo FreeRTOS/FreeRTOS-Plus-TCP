@@ -52,10 +52,16 @@
 
 #include "FreeRTOSIPConfig.h"
 
-#define LLMNR_ADDRESS     "freertos"
-#define GOOD_ADDRESS      "www.freertos.org"
-#define BAD_ADDRESS       "this is a bad address"
-#define DOTTED_ADDRESS    "192.268.0.1"
+#if ( ipconfigUSE_IPv4 != 0 )
+    #define EXPECTED_DNS_FAMILY    FREERTOS_AF_INET
+#else
+    #define EXPECTED_DNS_FAMILY    FREERTOS_AF_INET6
+#endif
+
+#define LLMNR_ADDRESS              "freertos"
+#define GOOD_ADDRESS               "www.freertos.org"
+#define BAD_ADDRESS                "this is a bad address"
+#define DOTTED_ADDRESS             "192.268.0.1"
 
 typedef void (* FOnDNSEvent ) ( const char * /* pcName */,
                                 void * /* pvSearchID */,
@@ -101,7 +107,7 @@ void test_CreateSocket_fail_socket( void )
 {
     Socket_t s;
 
-    FreeRTOS_socket_ExpectAndReturn( FREERTOS_AF_INET,
+    FreeRTOS_socket_ExpectAndReturn( EXPECTED_DNS_FAMILY,
                                      FREERTOS_SOCK_DGRAM,
                                      FREERTOS_IPPROTO_UDP,
                                      NULL );
@@ -119,7 +125,7 @@ void test_CreateSocket_success( void )
 {
     Socket_t s;
 
-    FreeRTOS_socket_ExpectAndReturn( FREERTOS_AF_INET,
+    FreeRTOS_socket_ExpectAndReturn( EXPECTED_DNS_FAMILY,
                                      FREERTOS_SOCK_DGRAM,
                                      FREERTOS_IPPROTO_UDP,
                                      ( Socket_t ) 235 );
@@ -141,7 +147,10 @@ void test_BindSocket_success( void )
     struct xSOCKET xSocket;
     uint32_t ret;
 
-    FreeRTOS_bind_ExpectAnyArgsAndReturn( 1 );
+    memset( &xAddress, 0, sizeof( xAddress ) );
+    xAddress.sin_family = EXPECTED_DNS_FAMILY;
+    xAddress.sin_port = 80;
+    FreeRTOS_bind_ExpectAndReturn( &xSocket, &xAddress, sizeof( xAddress ), 1 );
 
     ret = DNS_BindSocket( &xSocket, 80 );
 

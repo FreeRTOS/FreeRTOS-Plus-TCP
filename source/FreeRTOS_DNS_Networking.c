@@ -36,6 +36,12 @@
 
 #if ( ipconfigUSE_DNS != 0 )
 
+    #if ( ipconfigUSE_IPv4 != 0 )
+        #define dnsSOCKET_FAMILY    FREERTOS_AF_INET
+    #else
+        #define dnsSOCKET_FAMILY    FREERTOS_AF_INET6
+    #endif
+
 /**
  * @brief Bind the socket to a port number.
  * @param[in] xSocket the socket that must be bound.
@@ -49,7 +55,7 @@
         BaseType_t xReturn;
 
         ( void ) memset( &( xAddress ), 0, sizeof( xAddress ) );
-        xAddress.sin_family = FREERTOS_AF_INET;
+        xAddress.sin_family = dnsSOCKET_FAMILY;
         xAddress.sin_port = usPort;
 
         xReturn = FreeRTOS_bind( xSocket, &xAddress, ( socklen_t ) sizeof( xAddress ) );
@@ -69,7 +75,7 @@
 
         /* This must be the first time this function has been called.  Create
          * the socket. */
-        xSocket = FreeRTOS_socket( FREERTOS_AF_INET, FREERTOS_SOCK_DGRAM, FREERTOS_IPPROTO_UDP );
+        xSocket = FreeRTOS_socket( dnsSOCKET_FAMILY, FREERTOS_SOCK_DGRAM, FREERTOS_IPPROTO_UDP );
 
         if( xSocketValid( xSocket ) == pdFALSE )
         {
