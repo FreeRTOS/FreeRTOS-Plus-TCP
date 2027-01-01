@@ -179,12 +179,12 @@
     #endif /* ipconfigUSE_TCP_WIN == 1 */
 
 /*
- * This function will look if there is new transmission data.  It will return
- * true if there is data to be sent.
+ * Check whether the next queued segment fits in the transmit window.
  */
     #if ( ipconfigUSE_TCP_WIN == 1 )
         static BaseType_t prvTCPWindowTxHasSpace( TCPWindow_t const * pxWindow,
-                                                  uint32_t ulWindowSize );
+                                                  uint32_t ulWindowSize,
+                                                  const TCPSegment_t * pxSegment );
     #endif /* ipconfigUSE_TCP_WIN == 1 */
 
 /*
@@ -1515,63 +1515,40 @@
  * @brief Find out if the peer is able to receive more data.
  *
  * @param[in] pxWindow The descriptor of the TCP sliding windows.
- * @param[in] ulWindowSize The number of bytes in this segment.
+ * @param[in] ulWindowSize The receive window advertised by the peer.
+ * @param[in] pxSegment The first segment in the transmit queue.
  *
- * @return True if the peer has space in it window to receive more data.
+ * @return pdTRUE if the segment fits in the available window.
  */
         static BaseType_t prvTCPWindowTxHasSpace( TCPWindow_t const * pxWindow,
-                                                  uint32_t ulWindowSize )
+                                                  uint32_t ulWindowSize,
+                                                  const TCPSegment_t * pxSegment )
         {
             uint32_t ulTxOutstanding;
             BaseType_t xHasSpace;
-            const TCPSegment_t * pxSegment;
-            uint32_t ulNettSize;
 
-            /* This function will look if there is new transmission data.  It will
-             * return true if there is data to be sent. */
+            /* How much data is outstanding, i.e. how much data has been sent
+             * but not yet acknowledged ? */
+            if( pxWindow->tx.ulHighestSequenceNumber >= pxWindow->tx.ulCurrentSequenceNumber )
+            {
+                ulTxOutstanding = pxWindow->tx.ulHighestSequenceNumber - pxWindow->tx.ulCurrentSequenceNumber;
+            }
+            else
+            {
+                ulTxOutstanding = 0U;
+            }
 
-            pxSegment = xTCPWindowPeekHead( &( pxWindow->xTxQueue ) );
-
-            if( pxSegment == NULL )
+            /* Once data is outstanding, also respect the local window limit. */
+            if( ( ulTxOutstanding != 0U ) &&
+                ( pxWindow->xSize.ulTxWindowLength < ( ulTxOutstanding + ( ( uint32_t ) pxSegment->lDataLength ) ) ) )
             {
                 xHasSpace = pdFALSE;
             }
             else
             {
-                /* How much data is outstanding, i.e. how much data has been sent
-                 * but not yet acknowledged ? */
-                if( pxWindow->tx.ulHighestSequenceNumber >= pxWindow->tx.ulCurrentSequenceNumber )
-                {
-                    ulTxOutstanding = pxWindow->tx.ulHighestSequenceNumber - pxWindow->tx.ulCurrentSequenceNumber;
-                }
-                else
-                {
-                    ulTxOutstanding = 0U;
-                }
-
-                /* Subtract this from the peer's space. */
-                ulNettSize = ulWindowSize - FreeRTOS_min_uint32( ulWindowSize, ulTxOutstanding );
-
-                /* See if the next segment may be sent. */
-                if( ulNettSize >= ( uint32_t ) pxSegment->lDataLength )
-                {
-                    xHasSpace = pdTRUE;
-                }
-                else
-                {
-                    xHasSpace = pdFALSE;
-                }
-
-                /* If 'xHasSpace', it looks like the peer has at least space for 1
-                 * more new segment of size MSS.  xSize.ulTxWindowLength is the self-imposed
-                 * limitation of the transmission window (in case of many resends it
-                 * may be decreased). */
-                if( ( ulTxOutstanding != 0U ) &&
-                    ( pxWindow->xSize.ulTxWindowLength <
-                      ( ulTxOutstanding + ( ( uint32_t ) pxSegment->lDataLength ) ) ) )
-                {
-                    xHasSpace = pdFALSE;
-                }
+                /* Subtract outstanding bytes without underflow if the peer shrank its window. */
+                ulWindowSize -= ( ulWindowSize < ulTxOutstanding ) ? ulWindowSize : ulTxOutstanding;
+                xHasSpace = ( ulWindowSize >= ( uint32_t ) pxSegment->lDataLength ) ? pdTRUE : pdFALSE;
             }
 
             return xHasSpace;
@@ -1644,7 +1621,7 @@
                     {
                         xReturn = pdFALSE;
                     }
-                    else if( prvTCPWindowTxHasSpace( pxWindow, ulWindowSize ) == pdFALSE )
+                    else if( prvTCPWindowTxHasSpace( pxWindow, ulWindowSize, pxSegment ) == pdFALSE )
                     {
                         /* Too many outstanding messages. */
                         xReturn = pdFALSE;
@@ -1746,16 +1723,15 @@
                  * has a full size of MSS. */
                 pxSegment = NULL;
             }
-            else if( prvTCPWindowTxHasSpace( pxWindow, ulWindowSize ) == pdFALSE )
+            else if( prvTCPWindowTxHasSpace( pxWindow, ulWindowSize, pxSegment ) == pdFALSE )
             {
                 /* Peer has no more space at this moment. */
                 pxSegment = NULL;
             }
             else
             {
-                /* pxSegment was just obtained with a peek function,
-                 * now remove it from of the Tx queue. */
-                pxSegment = xTCPWindowGetHead( &( pxWindow->xTxQueue ) );
+                /* Remove the same segment that passed the window check. */
+                ( void ) uxListRemove( &( pxSegment->xQueueItem ) );
 
                 /* Don't let pxHeadSegment point to this segment any more,
                  * so no more data will be added. */
