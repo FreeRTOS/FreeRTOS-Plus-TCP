@@ -102,7 +102,10 @@ static const char * pcTimeServers[] =
 static SemaphoreHandle_t xNTPWakeupSem = NULL;
 static uint32_t ulIPAddressFound;
 
-static struct freertos_sockaddr xIPAddressFound;
+#if ( ipconfigUSE_IPv6 != 0 )
+    static struct freertos_sockaddr xIPAddressFound;
+#endif
+
 static BaseType_t xHasIPAddress = pdFALSE;
 
 static Socket_t xNTP_UDPSocket = NULL;
@@ -242,35 +245,38 @@ void vStartNTPTask( uint16_t usTaskStackSize,
 }
 /*-----------------------------------------------------------*/
 
-#if ( ipconfigUSE_IPv6 != 0 )
-    static void vDNS_callback( const char * pcName,
-                               void * pvSearchID,
-                               struct freertos_addrinfo * pxAddress )
+static void vDNS_callback( const char * pcName,
+                           void * pvSearchID,
+                           struct freertos_addrinfo * pxAddress )
+{
+    ( void ) pvSearchID;
+
+    if( pxAddress == NULL )
     {
-        ( void ) pvSearchID;
+        FreeRTOS_printf( ( "vDNS_callback: DNS lookup timed out\n" ) );
+    }
+    else
+    {
+        if( pxAddress->ai_family == FREERTOS_AF_INET4 )
+        {
+            char pcBuf[ 16 ];
 
-        if( pxAddress == NULL )
-        {
-            FreeRTOS_printf( ( "vDNS_callback: DNS lookup timed out\n" ) );
-        }
-        else
-        {
-            if( pxAddress->ai_family == FREERTOS_AF_INET4 )
+            /* The DNS lookup has a result, or it has reached the time-out. */
+            ulIPAddressFound = pxAddress->ai_addr->sin_address.ulIP_IPv4;
+            FreeRTOS_inet_ntoa( ulIPAddressFound, pcBuf );
+            FreeRTOS_printf( ( "vDNS_callback: IP address of '%s' found: %s\n", pcName, pcBuf ) );
+
+            if( ulIPAddressFound != 0U )
             {
-                char pcBuf[ 16 ];
-
-                /* The DNS lookup has a result, or it has reached the time-out. */
-                ulIPAddressFound = pxAddress->ai_addr->sin_address.ulIP_IPv4;
-                FreeRTOS_inet_ntoa( ulIPAddressFound, pcBuf );
-                FreeRTOS_printf( ( "vDNS_callback: IP address of '%s' found: %s\n", pcName, pcBuf ) );
-
-                if( ulIPAddressFound != 0U )
-                {
+                #if ( ipconfigUSE_IPv6 != 0 )
                     memset( xIPAddressFound.sin_address.xIP_IPv6.ucBytes, 0, ipSIZE_OF_IPv6_ADDRESS );
-                    xHasIPAddress = pdTRUE;
-                    xStatus = EStatusAsking;
-                }
+                #endif
+
+                xHasIPAddress = pdTRUE;
+                xStatus = EStatusAsking;
             }
+        }
+        #if ( ipconfigUSE_IPv6 != 0 )
             else if( pxAddress->ai_family == FREERTOS_AF_INET6 )
             {
                 /*  struct freertos_sockaddr * ai_addr */
@@ -287,41 +293,15 @@ void vStartNTPTask( uint16_t usTaskStackSize,
                 xHasIPAddress = pdTRUE;
                 xStatus = EStatusAsking;
             }
-            else
-            {
-                FreeRTOS_printf( ( "vDNS_callback: Unknown address family 0x%02x\n", ( unsigned ) pxAddress->ai_family ) );
-            }
-        }
-
-        vSignalTask();
-    }
-#else /* if ( ipconfigUSE_IPv6 != 0 ) */
-    static void vDNS_callback( const char * pcName,
-                               void * pvSearchID,
-                               uint32_t ulIPAddress )
-    {
-        char pcBuf[ 16 ];
-
-        /* The DNS lookup has a result, or it has reached the time-out. */
-        FreeRTOS_inet_ntoa( ulIPAddress, pcBuf );
-        FreeRTOS_printf( ( "IP address of %s found: %s\n", pcName, pcBuf ) );
-
-        if( ulIPAddressFound == 0U )
+        #endif /* ( ipconfigUSE_IPv6 != 0 ) */
+        else
         {
-            ulIPAddressFound = ulIPAddress;
+            FreeRTOS_printf( ( "vDNS_callback: Unknown address family 0x%02x\n", ( unsigned ) pxAddress->ai_family ) );
         }
-
-        /* For testing: in case DNS doesn't respond, still try some NTP server
-         * with a known IP-address. */
-        if( ulIPAddressFound != 0U )
-        {
-            xHasIPAddress = pdTRUE;
-            xStatus = EStatusAsking;
-        }
-
-        vSignalTask();
     }
-#endif /* if ( ipconfigUSE_IPv6 != 0 ) */
+
+    vSignalTask();
+}
 /*-----------------------------------------------------------*/
 
 static void prvSwapFields( struct SNtpPacket * pxPacket )
