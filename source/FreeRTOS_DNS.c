@@ -740,7 +740,8 @@ const MACAddress_t xMDNS_MacAddressIPv6 = { { 0x33, 0x33, 0x00, 0x00, 0x00, 0xFB
                     ucIndex = 0U;
                 }
 
-                if( ( pxEndPoint->ipv6_settings.xDNSServerAddresses[ ucIndex ].ucBytes[ 0 ] != 0U ) ||
+                if( ( memcmp( pxEndPoint->ipv6_settings.xDNSServerAddresses[ ucIndex ].ucBytes,
+                              FreeRTOS_in6addr_any.ucBytes, ipSIZE_OF_IPv6_ADDRESS ) != 0 ) ||
                     ( ucInitialIndex == ucIndex ) )
                 {
                     break;
@@ -1028,8 +1029,8 @@ const MACAddress_t xMDNS_MacAddressIPv6 = { { 0x33, 0x33, 0x00, 0x00, 0x00, 0xFB
                                 configASSERT( ucIndex < ipconfigENDPOINT_DNS_ADDRESS_COUNT );
                                 ucBytes = pxEndPoint->ipv6_settings.xDNSServerAddresses[ ucIndex ].ucBytes;
 
-                                /* Test if the DNS entry is in used. */
-                                if( ( ucBytes[ 0 ] != 0U ) && ( ucBytes[ 1 ] != 0U ) )
+                                /* Skip an unused DNS server entry. */
+                                if( memcmp( ucBytes, FreeRTOS_in6addr_any.ucBytes, ipSIZE_OF_IPv6_ADDRESS ) != 0 )
                                 {
                                     pxAddress->sin_family = FREERTOS_AF_INET6;
                                     pxAddress->sin_len = ( uint8_t ) sizeof( struct freertos_sockaddr );

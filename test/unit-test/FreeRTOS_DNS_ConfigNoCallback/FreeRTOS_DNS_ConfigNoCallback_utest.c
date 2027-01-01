@@ -63,6 +63,7 @@
 #define DOTTED_IPV4_ADDRESS_UINT32    ( 0x0100A8C0 )
 #define DOTTED_IPv6_ADDRESS           "2001::1"
 
+const IPv6_Address_t FreeRTOS_in6addr_any = { 0 };
 IPv6_Address_t xIPv6Address = { { 0x20, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01 } };
 
 typedef void (* FOnDNSEvent ) ( const char * /* pcName */,

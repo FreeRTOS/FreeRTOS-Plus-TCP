@@ -64,6 +64,7 @@
 #define DOTTED_IPV4_ADDRESS_UINT32    ( 0x0100A8C0 )
 #define DOTTED_IPv6_ADDRESS           "2001::1"
 
+const IPv6_Address_t FreeRTOS_in6addr_any = { 0 };
 IPv6_Address_t xIPv6Address = { { 0x20, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01 } };
 
 typedef void (* FOnDNSEvent ) ( const char * /* pcName */,
@@ -1219,39 +1220,23 @@ void test_FreeRTOS_getaddrinfo_a_IPv6Random_BindFailWithDot( void )
     struct freertos_addrinfo xHint, * pxHint = &xHint;
     uint32_t ulRandom = 0x1234U;
     struct xSOCKET xDNSSocket;
-    NetworkEndPoint_t xEndPoint[ 5 ];
+    NetworkEndPoint_t xEndPoint[ 3 ];
 
     xDNS_IP_Preference = xPreferenceIPv6;
 
     memset( &xAddress, 0, sizeof( struct freertos_addrinfo ) );
     memset( &xHint, 0, sizeof( struct freertos_addrinfo ) );
     memset( &xDNSSocket, 0, sizeof( struct xSOCKET ) );
-    memset( &xEndPoint[ 0 ], 0, sizeof( NetworkEndPoint_t ) );
-    memset( &xEndPoint[ 1 ], 0, sizeof( NetworkEndPoint_t ) );
-    memset( &xEndPoint[ 2 ], 0, sizeof( NetworkEndPoint_t ) );
-    memset( &xEndPoint[ 3 ], 0, sizeof( NetworkEndPoint_t ) );
-    memset( &xEndPoint[ 4 ], 0, sizeof( NetworkEndPoint_t ) );
+    memset( xEndPoint, 0, sizeof( xEndPoint ) );
 
+    /* Skip the IPv4 endpoint and the unspecified IPv6 server. */
     xEndPoint[ 0 ].bits.bIPv6 = pdFALSE;
-
     xEndPoint[ 1 ].bits.bIPv6 = pdTRUE;
-    xEndPoint[ 1 ].ipv6_settings.ucDNSIndex = 0;
-    xEndPoint[ 1 ].ipv6_settings.xDNSServerAddresses[ 0 ].ucBytes[ 0 ] = 0U;
-    xEndPoint[ 1 ].ipv6_settings.xDNSServerAddresses[ 0 ].ucBytes[ 1 ] = 1U;
 
+    /* fd00::53 is configured even though the second byte is zero. */
     xEndPoint[ 2 ].bits.bIPv6 = pdTRUE;
-    xEndPoint[ 2 ].ipv6_settings.ucDNSIndex = 0;
-    xEndPoint[ 2 ].ipv6_settings.xDNSServerAddresses[ 0 ].ucBytes[ 0 ] = 1U;
-    xEndPoint[ 2 ].ipv6_settings.xDNSServerAddresses[ 0 ].ucBytes[ 1 ] = 0U;
-
-    xEndPoint[ 3 ].bits.bIPv6 = pdTRUE;
-    xEndPoint[ 3 ].ipv6_settings.ucDNSIndex = 0;
-    xEndPoint[ 3 ].ipv6_settings.xDNSServerAddresses[ 0 ].ucBytes[ 0 ] = 0U;
-    xEndPoint[ 3 ].ipv6_settings.xDNSServerAddresses[ 0 ].ucBytes[ 1 ] = 0U;
-
-    xEndPoint[ 4 ].bits.bIPv6 = pdTRUE;
-    xEndPoint[ 4 ].ipv6_settings.ucDNSIndex = 0;
-    memcpy( xEndPoint[ 4 ].ipv6_settings.xDNSServerAddresses[ 0 ].ucBytes, xIPv6Address.ucBytes, ipSIZE_OF_IPv6_ADDRESS );
+    xEndPoint[ 2 ].ipv6_settings.xDNSServerAddresses[ 0 ].ucBytes[ 0 ] = 0xfdU;
+    xEndPoint[ 2 ].ipv6_settings.xDNSServerAddresses[ 0 ].ucBytes[ 15 ] = 0x53U;
 
     xHint.ai_family = FREERTOS_AF_INET6;
 
@@ -1269,8 +1254,6 @@ void test_FreeRTOS_getaddrinfo_a_IPv6Random_BindFailWithDot( void )
     FreeRTOS_FirstEndPoint_ExpectAndReturn( NULL, &xEndPoint[ 0 ] );
     FreeRTOS_NextEndPoint_ExpectAndReturn( NULL, &xEndPoint[ 0 ], &xEndPoint[ 1 ] );
     FreeRTOS_NextEndPoint_ExpectAndReturn( NULL, &xEndPoint[ 1 ], &xEndPoint[ 2 ] );
-    FreeRTOS_NextEndPoint_ExpectAndReturn( NULL, &xEndPoint[ 2 ], &xEndPoint[ 3 ] );
-    FreeRTOS_NextEndPoint_ExpectAndReturn( NULL, &xEndPoint[ 3 ], &xEndPoint[ 4 ] );
     DNS_BindSocket_ExpectAndReturn( &xDNSSocket, 0U, -1 );
     DNS_CloseSocket_Expect( &xDNSSocket );
 
