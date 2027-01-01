@@ -4143,6 +4143,38 @@ void test_parseDNSAnswer_null_bytes( void )
     TEST_ASSERT_EQUAL( 0, uxBytesRead );
 }
 
+/** @brief Return address info even when the answer is not cached. */
+void test_parseDNSAnswer_address_info_without_cache_update( void )
+{
+    uint8_t ucAnswer[] = { 1U, 'a', 0U, 0U, 1U, 0U, 1U, 0U, 0U, 0U, 60U, 0U, 4U, 192U, 0U, 2U, 1U };
+    DNSMessage_t xHeader = { 0 };
+    ParseSet_t xSet = { 0 };
+    struct freertos_addrinfo xAddress = { 0 }, * pxResult = NULL;
+    size_t uxBytesRead = 0U;
+
+    xSet.pxDNSMessageHeader = &xHeader;
+    xSet.pucByte = ucAnswer;
+    xSet.uxSourceBytesRemaining = sizeof( ucAnswer );
+    xSet.usAnswers = 1U;
+
+    #if ( ( ipconfigUSE_DNS_CACHE != 0 ) || ( ipconfigDNS_USE_CALLBACKS != 0 ) || ( ipconfigUSE_MDNS != 0 ) || ( ipconfigUSE_LLMNR != 0 ) )
+        strcpy( xSet.pcName, "a" );
+    #endif
+
+    usChar2u16_ExpectAnyArgsAndReturn( dnsTYPE_A_HOST );
+    pxNew_AddrInfo_ExpectAnyArgsAndReturn( &xAddress );
+    #if ( ipconfigDNS_USE_CALLBACKS != 0 )
+        xDNSDoCallback_ExpectAnyArgsAndReturn( NULL );
+    #endif
+    #if ( ipconfigUSE_DNS_CACHE != 0 )
+        FreeRTOS_inet_ntop_ExpectAnyArgsAndReturn( "192.0.2.1" );
+    #endif
+
+    ( void ) parseDNSAnswer( &xSet, &pxResult, &uxBytesRead );
+
+    TEST_ASSERT_EQUAL_PTR( &xAddress, pxResult );
+}
+
 /**
  * @brief ensures that when more records are stored than allowed by
  * ipconfigDNS_CACHE_ADDRESSES_PER_ENTRY true is returned
