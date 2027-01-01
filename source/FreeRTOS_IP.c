@@ -1211,6 +1211,11 @@ void FreeRTOS_ReleaseUDPPayloadBuffer( void const * pvBuffer )
                 pxEndPoint->ipv4_settings.ulNetMask = *pulNetMask;
             }
 
+            if( ( pulIPAddress != NULL ) || ( pulNetMask != NULL ) )
+            {
+                pxEndPoint->ipv4_settings.ulBroadcastAddress = pxEndPoint->ipv4_settings.ulIPAddress | ~( pxEndPoint->ipv4_settings.ulNetMask );
+            }
+
             if( pulGatewayAddress != NULL )
             {
                 pxEndPoint->ipv4_settings.ulGatewayAddress = *pulGatewayAddress;
@@ -2463,13 +2468,7 @@ void vReturnEthernetFrame( NetworkBufferDescriptor_t * pxNetworkBuffer,
  */
     void FreeRTOS_SetIPAddress( uint32_t ulIPAddress )
     {
-        /* Sets the IP address of the NIC. */
-        NetworkEndPoint_t * pxEndPoint = FreeRTOS_FirstEndPoint( NULL );
-
-        if( pxEndPoint != NULL )
-        {
-            pxEndPoint->ipv4_settings.ulIPAddress = ulIPAddress;
-        }
+        FreeRTOS_SetAddressConfiguration( &ulIPAddress, NULL, NULL, NULL );
     }
 /*-----------------------------------------------------------*/
 
@@ -2575,12 +2574,7 @@ void vReturnEthernetFrame( NetworkBufferDescriptor_t * pxNetworkBuffer,
  */
     void FreeRTOS_SetNetmask( uint32_t ulNetmask )
     {
-        NetworkEndPoint_t * pxEndPoint = FreeRTOS_FirstEndPoint( NULL );
-
-        if( pxEndPoint != NULL )
-        {
-            pxEndPoint->ipv4_settings.ulNetMask = ulNetmask;
-        }
+        FreeRTOS_SetAddressConfiguration( NULL, &ulNetmask, NULL, NULL );
     }
 /*-----------------------------------------------------------*/
 
