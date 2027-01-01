@@ -276,6 +276,7 @@ static void vDNS_callback( const char * pcName,
                 xStatus = EStatusAsking;
             }
         }
+
         #if ( ipconfigUSE_IPv6 != 0 )
             else if( pxAddress->ai_family == FREERTOS_AF_INET6 )
             {
