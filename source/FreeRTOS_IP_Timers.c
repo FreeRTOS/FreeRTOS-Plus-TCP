@@ -164,7 +164,7 @@ TickType_t xCalculateSleepTime( void )
                 uxMaximumSleepTime = xARPResolutionTimer.ulRemainingTime;
             }
         }
-    #endif
+    #endif /* if ipconfigIS_ENABLED( ipconfigUSE_IPv4 ) */
 
     #if ipconfigIS_ENABLED( ipconfigUSE_IPv6 )
         if( xNDTimer.bActive != pdFALSE_UNSIGNED )
@@ -182,7 +182,7 @@ TickType_t xCalculateSleepTime( void )
                 uxMaximumSleepTime = xNDResolutionTimer.ulRemainingTime;
             }
         }
-    #endif
+    #endif /* if ipconfigIS_ENABLED( ipconfigUSE_IPv6 ) */
 
     #if ( ipconfigUSE_DHCP == 1 ) || ( ipconfigUSE_RA == 1 )
         {
