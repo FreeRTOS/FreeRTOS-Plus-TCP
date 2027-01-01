@@ -436,7 +436,7 @@ static void prvReadTime( struct SNtpPacket * pxPacket )
      *  379.441 [NTP client] NTP time: 9/11/2015 16:11:20.933 Difference 0 ms (263 ms)
      */
 
-    FreeRTOS_printf( ( "NTP time: %u/%u/%02u %2u:%02u:%02u.%03u Difference %d %s (%lu ms)\n",
+    FreeRTOS_printf( ( "NTP time: %u/%u/%02u %2u:%02u:%02u.%03u Difference %d %s (%u ms)\n",
                        ( unsigned ) xTimeStruct.tm_mday,
                        ( unsigned ) xTimeStruct.tm_mon + 1,
                        ( unsigned ) xTimeStruct.tm_year + 1900,
@@ -446,7 +446,7 @@ static void prvReadTime( struct SNtpPacket * pxPacket )
                        ( unsigned ) uxCurrentMS,
                        ( signed ) ilDiff,
                        pcTimeUnit,
-                       uxTravelTime ) );
+                       ( unsigned ) pdTICKS_TO_MS( uxTravelTime ) ) );
 
     xNTPHasTime = pdTRUE;
     ulNTPTime = uxCurrentSeconds;
