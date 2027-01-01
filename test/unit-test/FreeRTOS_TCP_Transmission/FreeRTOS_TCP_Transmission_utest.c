@@ -2078,6 +2078,7 @@ void test_prvSendData_Zero_Sent( void )
 
     BytesSent = prvSendData( pxSocket, &pxNetworkBuffer, 1500, 40 );
     TEST_ASSERT_EQUAL( 0, BytesSent );
+    TEST_ASSERT_EQUAL( ipMS_TO_MIN_TICKS( tcpDELAYED_ACK_LONGER_DELAY_MS ), pxSocket->u.xTCP.usTimeout );
 }
 
 /* test prvSendData function */
@@ -2107,6 +2108,7 @@ void test_prvSendData_Zero_Sent_AckMsg_Not_Null_Small_Length( void )
 
     BytesSent = prvSendData( pxSocket, &pxNetworkBuffer, 100, 40 );
     TEST_ASSERT_EQUAL( 0, BytesSent );
+    TEST_ASSERT_EQUAL( ipMS_TO_MIN_TICKS( tcpDELAYED_ACK_SHORT_DELAY_MS ), pxSocket->u.xTCP.usTimeout );
 }
 
 /* test prvSendData function */
