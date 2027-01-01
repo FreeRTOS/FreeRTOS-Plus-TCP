@@ -3516,6 +3516,7 @@ size_t FreeRTOS_GetLocalAddress( ConstSocket_t xSocket,
 
     #if ( ipconfigUSE_IPv6 != 0 )
             case ipTRUE_BOOL:
+                pxAddress->sin_len = ( uint8_t ) sizeof( *pxAddress );
                 pxAddress->sin_family = FREERTOS_AF_INET6;
                 /* IP address of local machine. */
                 ( void ) memcpy( pxAddress->sin_address.xIP_IPv6.ucBytes, pxSocket->xLocalAddress.xIP_IPv6.ucBytes, sizeof( pxAddress->sin_address.xIP_IPv6.ucBytes ) );
@@ -5402,6 +5403,7 @@ void vSocketWakeUpUser( FreeRTOS_Socket_t * pxSocket )
 
             #if ( ipconfigUSE_IPv6 != 0 )
                     case ipTRUE_BOOL:
+                        pxAddress->sin_len = ( uint8_t ) sizeof( *pxAddress );
                         pxAddress->sin_family = FREERTOS_AF_INET6;
 
                         /* IP address of remote machine. */
