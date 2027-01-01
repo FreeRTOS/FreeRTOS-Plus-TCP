@@ -653,6 +653,8 @@
         }
         else if( pxSocket->u.xTCP.usTimeout == 0U )
         {
+            TickType_t xDelayTicks;
+
             /* Let the sliding window mechanism decide what time-out is appropriate. */
             BaseType_t xResult = xTCPWindowTxHasData( &pxSocket->u.xTCP.xTCPWindow, pxSocket->u.xTCP.ulWindowSize, &ulDelayMs );
 
@@ -672,7 +674,11 @@
                 /* ulDelayMs contains the time to wait before a re-transmission. */
             }
 
-            pxSocket->u.xTCP.usTimeout = ( uint16_t ) ipMS_TO_MIN_TICKS( ulDelayMs ); /* LCOV_EXCL_BR_LINE ulDelayMs will not be smaller than 1 */
+            xDelayTicks = ipMS_TO_MIN_TICKS( ulDelayMs ); /* LCOV_EXCL_BR_LINE ulDelayMs will not be smaller than 1 */
+
+            /* A long retransmission delay must not wrap to zero and disable
+             * the socket timer. The TCP window rechecks the delay on wakeup. */
+            pxSocket->u.xTCP.usTimeout = ( xDelayTicks < UINT16_MAX ) ? ( uint16_t ) xDelayTicks : UINT16_MAX;
         }
         else
         {
